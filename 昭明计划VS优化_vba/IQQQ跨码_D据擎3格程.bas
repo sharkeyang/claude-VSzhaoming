@@ -590,7 +590,7 @@ End If
                     '------------------------------------------------------------------------
                     '针对势型：可持有
                     '------------------------------------------------------------------------
-                    If InStr(.Cells(1, 位谕of周层大局), "H持G主") > 0 Then
+                    If InStr(.Cells(1, 位谕of周层大局), "H持A正") > 0 Then
                                     For Y = 位谕始of族周层 To 位谕终of族周层
                                         With .Cells(1, Y)
                                             值TintAndShade = .Interior.TintAndShade
@@ -606,18 +606,18 @@ End If
                                             .Interior.TintAndShade = 值TintAndShade
                                         End With
                                     Next
-                    ElseIf Left(.Cells(1, 位谕of周层大局), 1) = "A" Then
-                                    For Y = 位谕始of族周层 To 位谕终of族周层
-                                        With .Cells(1, Y)
-                                            值TintAndShade = .Interior.TintAndShade
-                                            .Interior.Color = 常色五43
-                                            .Interior.TintAndShade = 值TintAndShade
-                                        End With
-                                    Next
                     '------------------------------------------------------------------------
                     '针对势型：备
                     '------------------------------------------------------------------------
-                    ElseIf Left(.Cells(1, 位谕of周层大局), 1) = "P" Or Left(.Cells(1, 位谕of周层大局), 1) = "Q" Then
+                    ElseIf Left(.Cells(1, 位谕of周层大局), 1) = "P" Then
+                                    For Y = 位谕始of族周层 To 位谕终of族周层
+                                        With .Cells(1, Y)
+                                            值TintAndShade = .Interior.TintAndShade
+                                            .Interior.Color = 常色六青
+                                            .Interior.TintAndShade = 值TintAndShade
+                                        End With
+                                    Next
+                    ElseIf Left(.Cells(1, 位谕of周层大局), 1) = "Q" Then
                                     For Y = 位谕始of族周层 To 位谕终of族周层
                                         With .Cells(1, Y)
                                             值TintAndShade = .Interior.TintAndShade
@@ -949,18 +949,8 @@ End If
 '########################################################################################
         With WS.Cells(行号遍历, 基列)
                 '========================================================================
-                '波型
+                '周层联动
                 '========================================================================
-                        With .Cells(1, 位谕of周层波型)
-                                If .Value = "" Then
-                                ElseIf InStr(.Value, "NN") > 0 Then
-                                    .Font.Color = 常色四红
-                                ElseIf InStr(.Value, "NF") > 0 Then
-                                    .Font.Color = 常色六青
-                                ElseIf InStr(.Value, "FN") > 0 Then
-                                    .Font.Color = 常色六黄
-                                End If
-                        End With
                         With .Cells(1, 位谕of周层联动)
                                 If .Value = "" Then
                                 ElseIf InStr(.Value, "×") > 0 Then
@@ -969,14 +959,27 @@ End If
                                     .Font.Color = 常色五红
                                 End If
                         End With
+                '========================================================================
+                '波型
+                '========================================================================
+                        With .Cells(1, 位谕of周层波型)
+                                If .Value = "" Then
+                                ElseIf InStr(.Value, "NN") > 0 Then
+                                    .Font.Color = 常色二红
+                                ElseIf InStr(.Value, "NF") > 0 Then
+                                    .Font.Color = 常色五青
+                                ElseIf InStr(.Value, "FN") > 0 Then
+                                    .Font.Color = 常色五黄
+                                End If
+                        End With
                         With .Cells(1, 位谕of日层波型)
                                 If .Value = "" Then
                                 ElseIf InStr(.Value, "NN") > 0 Then
-                                    .Font.Color = 常色四红
+                                    .Font.Color = 常色二红
                                 ElseIf InStr(.Value, "NF") > 0 Then
-                                    .Font.Color = 常色六青
+                                    .Font.Color = 常色五青
                                 ElseIf InStr(.Value, "FN") > 0 Then
-                                    .Font.Color = 常色六黄
+                                    .Font.Color = 常色五黄
                                 End If
                         End With
 '                '========================================================================
@@ -1042,15 +1045,14 @@ End If
                                     .Font.Color = .Interior.Color
                                     .Font.TintAndShade = 0
                                 ElseIf InStr(.Value, "梯") > 0 Then
-                                    .Font.Color = 常色一灰
                                 ElseIf InStr(.Value, "栏") > 0 Then
-                                    .Font.Color = 常色八黄
+                                    .Font.Color = 常色七黄
                                 ElseIf InStr(.Value, "栅") > 0 Then
-                                    .Font.Color = 常色六黄
+                                    .Font.Color = 常色五黄
                                 ElseIf InStr(.Value, "杂") > 0 Then
-                                    .Font.Color = 常色四黄
+                                    .Font.Color = 常色三黄
                                 ElseIf InStr(.Value, "枝") > 0 Then
-                                    .Font.Color = 常色四橙
+                                    .Font.Color = 常色六43
                                 ElseIf InStr(.Value, "根") > 0 Then
                                     .Font.Color = 常色六蓝
                                 ElseIf Len(.Value) <> 0 Then
@@ -1063,15 +1065,14 @@ End If
                                     .Font.Color = .Interior.Color
                                     .Font.TintAndShade = 0
                                 ElseIf InStr(.Value, "梯") > 0 Then
-                                    .Font.Color = 常色一灰
                                 ElseIf InStr(.Value, "栏") > 0 Then
-                                    .Font.Color = 常色八黄
+                                    .Font.Color = 常色七黄
                                 ElseIf InStr(.Value, "栅") > 0 Then
-                                    .Font.Color = 常色六黄
+                                    .Font.Color = 常色五黄
                                 ElseIf InStr(.Value, "杂") > 0 Then
-                                    .Font.Color = 常色四黄
+                                    .Font.Color = 常色三黄
                                 ElseIf InStr(.Value, "枝") > 0 Then
-                                    .Font.Color = 常色四橙
+                                    .Font.Color = 常色六43
                                 ElseIf InStr(.Value, "根") > 0 Then
                                     .Font.Color = 常色六蓝
                                 ElseIf Len(.Value) <> 0 Then
@@ -1092,6 +1093,27 @@ End If
                                 ElseIf InStr(.Value, "_") > 0 Then
                                     .Font.Color = .Interior.Color
                                     .Font.TintAndShade = -0.1
+                                End If
+                        End With
+                '========================================================================
+                        With .Cells(1, 位谕of周层等型)
+                                If .Value = "" Then
+                                ElseIf InStr(.Value, "7") > 0 Then
+                                    .Font.Color = 常色二红
+                                ElseIf InStr(.Value, "6") > 0 Then
+                                    .Font.Color = 常色三红
+                                ElseIf InStr(.Value, "5") > 0 Then
+                                    .Font.Color = 常色五红
+                                End If
+                        End With
+                        With .Cells(1, 位谕of日层等型)
+                                If .Value = "" Then
+                                ElseIf InStr(.Value, "7") > 0 Then
+                                    .Font.Color = 常色二红
+                                ElseIf InStr(.Value, "6") > 0 Then
+                                    .Font.Color = 常色三红
+                                ElseIf InStr(.Value, "5") > 0 Then
+                                    .Font.Color = 常色五红
                                 End If
                         End With
                 '========================================================================
@@ -1191,7 +1213,7 @@ End If
                             .Font.Color = .Interior.Color
                             .Font.TintAndShade = -0.2
                         ElseIf Left$(.Value, 2) = "空截" Then
-                            .Font.Color = 常色四青
+                            .Font.Color = 常色二青
                         End If
                 End With
                 With .Cells(1, 位谕of日层联动)

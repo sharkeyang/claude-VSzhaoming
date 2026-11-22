@@ -1701,7 +1701,7 @@ Function STBASE结算工具_衍生色度按仓日类(值仓日类 As String) As 
             ElseIf InStr(值仓日类, "忐") > 0 Then
                 值色数 = 常色五青
             Else
-                值色数 = 常色三青
+                值色数 = 常色四青
             End If
         Else
                 值色数 = 常色二灰

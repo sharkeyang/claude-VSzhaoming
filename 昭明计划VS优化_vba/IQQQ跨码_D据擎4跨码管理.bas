@@ -1388,7 +1388,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 19).Value = "日策分P2"
     WSTO.Cells(末行, 20).Value = "日策略P2"
     WSTO.Cells(末行, 21).Value = "日层机警"
-    WSTO.Cells(末行, 22).Value = "日层漏提示"
+    WSTO.Cells(末行, 22).Value = "周层漏提示"
     WSTO.Cells(末行, 23).Value = "日层联动"
     WSTO.Cells(末行, 24).Value = "日层盈提示"
     WSTO.Cells(末行, 25).Value = "周层四域"
@@ -1426,7 +1426,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     If 谕组(X, 位谕of日策分P2) <> "" Then WSTO.Cells(明细行, 19).Value = 谕组(X, 位谕of日策分P2)
     WSTO.Cells(明细行, 20).Value = 谕组(X, 位谕of日策略P2)
     WSTO.Cells(明细行, 21).Value = 谕组(X, 位谕of日层机警)
-    WSTO.Cells(明细行, 22).Value = 谕组(X, 位谕of日层漏提示)
+    WSTO.Cells(明细行, 22).Value = 谕组(X, 位谕of周层漏提示)
     WSTO.Cells(明细行, 23).Value = 谕组(X, 位谕of日层联动)
     WSTO.Cells(明细行, 24).Value = 谕组(X, 位谕of日层盈提示)
     WSTO.Cells(明细行, 25).Value = 谕组(X, 位谕of周层四域)
@@ -1473,7 +1473,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 19).Value = "日策分P2"
     WSTO.Cells(末行, 20).Value = "日策略P2"
     WSTO.Cells(末行, 21).Value = "日层机警"
-    WSTO.Cells(末行, 22).Value = "日层漏提示"
+    WSTO.Cells(末行, 22).Value = "周层漏提示"
     WSTO.Cells(末行, 23).Value = "日层联动"
     WSTO.Cells(末行, 24).Value = "日层盈提示"
     WSTO.Cells(末行, 25).Value = "周层四域"
@@ -1511,7 +1511,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     If 谕组(X, 位谕of日策分P2) <> "" Then WSTO.Cells(明细行, 19).Value = 谕组(X, 位谕of日策分P2)
     WSTO.Cells(明细行, 20).Value = 谕组(X, 位谕of日策略P2)
     WSTO.Cells(明细行, 21).Value = 谕组(X, 位谕of日层机警)
-    WSTO.Cells(明细行, 22).Value = 谕组(X, 位谕of日层漏提示)
+    WSTO.Cells(明细行, 22).Value = 谕组(X, 位谕of周层漏提示)
     WSTO.Cells(明细行, 23).Value = 谕组(X, 位谕of日层联动)
     WSTO.Cells(明细行, 24).Value = 谕组(X, 位谕of日层盈提示)
     WSTO.Cells(明细行, 25).Value = 谕组(X, 位谕of周层四域)
@@ -1648,7 +1648,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Columns("A:Z").ColumnWidth = 12
     WSTO.Columns("A").ColumnWidth = 18
     WSTO.Columns("I").ColumnWidth = 15
-    WSTO.Columns("W").ColumnWidth = 16  'W=第23列，日层漏提示（最长11字符，加宽防截断）
+    WSTO.Columns("W").ColumnWidth = 16  'W=第23列，周层漏提示（最长11字符，加宽防截断）
 '========================================================================================
 '返回
 '========================================================================================
