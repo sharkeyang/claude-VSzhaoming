@@ -239,7 +239,8 @@ Function XL算灌引擎跨期( _
 '        规则周类 = IIf(周类BTZD > 0 And 周类BTZC > 0 And 周类BTZB > 0, True, False)
 '        规则日类 = IIf(日类BTZF > 0 And 日类BTZE > 0 And 日类BTZD > 0, True, False)
         规则周类 = IIf(周类BTZD > 0 And 周类BTZC > 0 And 周类BTZB > 0, True, False)
-        规则日类 = IIf(日类BTZF > 0 And 日类BTZE > 0 And 日类BTZD > 0, True, False)
+        '规则日类 = IIf(日类BTZE > 0 And 日类BTZD > 0 And 日类BTZC > 0, True, False)
+        规则日类 = IIf(日类BTZE > 0 And 日类BTZD > 0, True, False)
     ElseIf 规则算法 = "T@乾坤B" Then  '比乾坤要求低，是日类操作的最低要求
         规则周类 = IIf(周类BTZC > 0 And 周类BTZB > 0, True, False)
         规则日类 = IIf(日类BTZE > 0 And 日类BTZD > 0, True, False)
