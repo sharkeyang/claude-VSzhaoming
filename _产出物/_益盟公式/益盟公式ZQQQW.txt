@@ -192,8 +192,8 @@ IFS(周期条件DT8, 四土日,
 
 {--- 四土背景色 ---}
 DRAWGBK (四土='沃', RGB( 10, 33, 10)), LAYER7;
-DRAWGBK (四土='念', RGB( 10, 10, 33)), LAYER7;
-DRAWGBK (四土='念' and (周期条件DT8 and 日CD护级='下' or 日CD护级='忑'), RGB( 20, 10, 33)), LAYER7;
+DRAWGBK (四土='念', RGB( 10, 33, 33)), LAYER7;
+DRAWGBK (四土='念' and (周期条件DT8 and 日CD护级='下' or 日CD护级='忑'), RGB( 10, 10, 55)), LAYER7;
 DRAWGBK (四土='肋' , RGB( 10, 10, 10)), LAYER7;
 DRAWGBK (四土='肋' and (周期条件DT8 and 日CD护级='上' or 日CD护级='忐') , RGB( 10, 20, 10)), LAYER7;
 DRAWGBK (四土='禁', RGB( 44, 0, 0)), LAYER7;
@@ -207,6 +207,24 @@ IFS(周期条件DT9 and 均线条件JA上JB and not(均线条件JZ上JB), '雀',
 ''
 )))),DRAWNULL,COLORbrown;
 四波,DRAWNULL,COLORwhite;
+{===================================================================================}
+{--- 周层大局前四位（仿VBA周层大局，2026-11-22）---}
+{--- 格式：操作码(1位)+四土(1位)+护级(1位)+护段(1位)，如 Z退z禁/P备A2储/H持A正 ---}
+周层大局前四位 :=
+IFS(周期条件DT9 and 四土周='禁', 'Z退z禁',
+IFS(周期条件DT9 and 四土周='念' and 周WXZC之下, 'P备A2储',
+IFS(周期条件DT9 and 四土周='肋' and 周WXZC之下 and 四波='龙', 'P备A1储',
+IFS(周期条件DT9 and 四土周='肋' and 周WXZC之下 and 四波='武', 'Q备B3储',
+IFS(周期条件DT9 and 四土周='肋' and 周WXZC之下, 'Z退x弃',
+IFS(周期条件DT9 and 四土周='肋' and 周WXZC之上, 'Q备B2再',
+IFS(周期条件DT9 and 四土周='沃' and 周WXZC之上 and 四波='武', 'Q备B1初',
+IFS(周期条件DT9 and 四土周='沃' and 周WXZC之上, 'H持A正',
+IFS(周期条件DT9 and 四土周='念' and 周WXZC之上 and 四波='龙', 'H持e根',
+IFS(周期条件DT9 and 四土周='念' and 周WXZC之上 and 四波='雀', 'H持v破',
+IFS(周期条件DT9 and 四土周='念' and 周WXZC之上, 'Z退y虎',
+''
+))))))))))),DRAWNULL,COLORbrown;
+周层大局前四位,DRAWNULL,COLORcyan;
 {===================================================================================}
 
 
@@ -419,7 +437,7 @@ IFS(周期条件DT9, 管宽周偏哈JA,
 开  : 100* (100*(O/RC1-1))                   ,DRAWNULL,COLORgray;{尝试观察并解决高开情况如何操盘}
 {偏PB : 100* ((C/JB-1))                                   ,DRAWNULL,COLORgray;}
 {差CE : 100* ((JC/JE-1))                               ,DRAWNULL,COLORgray;}
-差AB : 100* ((JA-JB)/JC)                             ,DRAWNULL,COLORgray;{按与DJC可能的回撤进行分类}
+差AB := 100* ((JA-JB)/JC)                             ,DRAWNULL,COLORgray;{按与DJC可能的回撤进行分类}
 {差AC : 100* ((JA/JC-1))                               ,DRAWNULL,COLOR008800;}
 偏哼C : 管宽日偏哼JC                            ,DRAWNULL,COLORgreen;
 {DRAWTEXT(周期条件DT9 and (偏顶C>=30) and JZ>JC, JC,  偏顶C  ),layer2,COLORAAAA00;}
@@ -506,6 +524,8 @@ IFS(周期条件DT8 and 日X_CD之下, '退',       {C-D退出}
 
 {===================================================================================}
 {================================  操盘线预测  =====================================}
+{B/S 是观察入口，不是操作信号。看到 B 只是"日线有机会了，值得去看周线是否在主战场"，周线不在主战场就不介入。}
+{另一个重要作用，就是可以看到升势是否沿直线延续。}
 {===================================================================================}
 NFS  :=11;
 CPBX := EMA(C,2); 
@@ -521,19 +541,15 @@ CPSX := EMA(F,42);
 FS   := SLOPE(C,NFS)*(NFS-1) + C;
 FFS  := DMA(FS,0.6);
 {================================  布线  ===========================================}
-FILLRGN(F3,CPSX, F2<CPSX,RGB(160, 90, 60), 1,RGB(0, 50,50)   ),LAYER5;
-FILLRGN(F2,F3,   F2<F3,  RGB(140, 60, 40), 1,RGB(0, 70,50)   ),LAYER5;
-FILLRGN(F1,F2,   F1<F2,  RGB(130, 45, 30), 1,RGB(0, 90,50)   ),LAYER5;
-FILLRGN(F, F1,   F<F1,   RGB(120, 30, 20), 1,RGB(0,100,50)   ),LAYER5;
-FILLRGN(FF,F,    
- F<FF,RGB(200,0,60),    
- FF >= REF(FF,1),RGB(0, 250, 100),   
- 1,RGB(0,0,255)  
-);
+FILLRGN(F3,CPSX, F3<CPSX,RGB(120, 60, 40), 1,RGB(0, 70,50)   ),LAYER5;
+FILLRGN(F2,F3,   F2<F3,  RGB(110, 50, 30), 1,RGB(0, 80,50)   ),LAYER5;
+FILLRGN(F1,F2,   F1<F2,  RGB(100, 40, 20), 1,RGB(0,90,50)   ),LAYER5;
+FILLRGN(F, F1,   F<F1,   RGB( 90, 30, 10), 1,RGB(0,100,50)   ),LAYER5;
+FILLRGN(F, FF,   F<FF,   RGB(200,0,60),    1,RGB(0, 250, 100)),LAYER5;
 {--------------------------------  买卖线  -----------------------------------------}
 BS: IFS(CPBX>=CPSX,'B','S'),,DRAWNULL,COLORgray;
-DRAWTEXT(cross(CPBX,CPSX),JE,'B')       ,ALIGN1,VALIGN2,LAYER3,colorgray; 
-DRAWTEXT(cross(CPSX,CPBX),JE,'S')      ,ALIGN1,VALIGN2,LAYER3,colorgray;  
+DRAWTEXT(cross(CPBX,CPSX),JE,'B')       ,ALIGN1,VALIGN1,LAYER3,colorgray; 
+DRAWTEXT(cross(CPSX,CPBX),JE,'S')      ,ALIGN1,VALIGN1,LAYER3,colorgray;  
 {PARTLINE(CPBX,  1, RGB(99, 0,0)),LINETHICK1,LAYER3;}
 PARTLINE(CPSX,  1, RGB(0,10,0)),LINETHICK1,LAYER4;
 {===================================================================================}
