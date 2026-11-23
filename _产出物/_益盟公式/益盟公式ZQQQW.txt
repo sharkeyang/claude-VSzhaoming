@@ -226,6 +226,20 @@ IFS(周期条件DT9 and 四土周='念' and 周WXZC之上, 'Z退y虎',
 ))))))))))),DRAWNULL,COLORbrown;
 周层大局前四位,DRAWNULL,COLORcyan;
 {===================================================================================}
+{--- 仓日类（仿VBA仓日类操作，2026-11-23）---}
+{--- 基于 日ZE/日ZD/日ZC 符号：多持/多截/空持/空截/多中间区/空中间区 ---}
+{--- 中间区按 DTZE 正负区分：DTZE>0=多中间区，DTZE<0=空中间区 ---}
+仓日类 :=
+IFS(周期条件DT8 and 均线条件JZ上JE and 均线条件JZ上JD and 均线条件JZ上JC, '多持',
+IFS(周期条件DT8 and 均线条件JZ上JE and not(均线条件JZ上JD) and not(均线条件JZ上JC), '多截',
+IFS(周期条件DT8 and 均线条件JZ上JE, '多中间区',
+IFS(周期条件DT8 and not(均线条件JZ上JE) and not(均线条件JZ上JD) and not(均线条件JZ上JC), '空持',
+IFS(周期条件DT8 and not(均线条件JZ上JE) and 均线条件JZ上JD and 均线条件JZ上JC, '空截',
+IFS(周期条件DT8, '空中间区',
+''
+)))))),DRAWNULL,COLORwhite;
+仓日类,DRAWNULL,COLORcyan;
+{===================================================================================}
 
 
 
