@@ -2498,10 +2498,10 @@ If UBCID是代码(CIDL) = True Then
                         End If
                     Else
                         If InStr(谕组(X, 位谕of周层土型), "肋") > 0 Then
-                                谕组(X, 位谕of周层大局) = "Q备B2再" 'B代表WXAB负交
+                                谕组(X, 位谕of周层大局) = "Q备B2肋" 'B代表WXAB负交
                         ElseIf InStr(谕组(X, 位谕of周层土型), "沃") > 0 Then
                             If 值周四波 = "武" Then
-                                谕组(X, 位谕of周层大局) = "Q备B1初" 'B代表WXAB负交
+                                谕组(X, 位谕of周层大局) = "Q备B1武" 'B代表WXAB负交
                             Else
                                 谕组(X, 位谕of周层大局) = "H持A正"
                                 '注20261120：不再区分“入”“持”，只区分是否应该持有。不要过分强调“入”，因为WXAB正交持续时长不确定，不要因为入口而过分重视。
@@ -2583,10 +2583,10 @@ If UBCID是代码(CIDL) = True Then
                         End If
                     Else
                         If InStr("忠", 日AB护级) > 0 Then
-                                谕组(X, 位谕of日层大局) = "Q备B2再"
+                                谕组(X, 位谕of日层大局) = "Q备B2肋"
                         ElseIf InStr("上忐", 日AB护级) > 0 Then
                             If 值日四波 = "武" Then
-                                谕组(X, 位谕of日层大局) = "Q备B1初"
+                                谕组(X, 位谕of日层大局) = "Q备B1武"
                             Else
                                 谕组(X, 位谕of日层大局) = "H持A正"
                                 '注20261120：不再区分“入”“持”，只区分是否应该持有。
@@ -6077,7 +6077,7 @@ Function IQQQ跨码展擎_按列神谕区域( _
         .Columns(位谕of日波叠幅).ColumnWidth = 5
         .Columns(位谕of日波上身).ColumnWidth = 4
         .Columns(位谕of日波上身).NumberFormatLocal = "0_);(0)"
-        .Columns(位谕of日波BSHR).ColumnWidth = 5
+        .Columns(位谕of日波BSHR).ColumnWidth = 4.5
 '        .Columns(位谕of日波BSHR).Interior.TintAndShade = 0.1
         .Columns(位谕of日波BSPR).ColumnWidth = 4
 '        .Columns(位谕of日波BSPR).Interior.TintAndShade = -0.3
