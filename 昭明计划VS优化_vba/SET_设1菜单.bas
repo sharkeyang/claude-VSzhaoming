@@ -419,6 +419,13 @@ Public Sub UGSOP_MENU_生成()
     End With
     '------------------------------------------------------------------------------------
     With 菜栏.Controls.Add(Type:=msoControlButton)
+        .OnAction = "UTL宏工具_单阳测顶"
+        .FaceId = 483
+        .Style = msoButtonIconAndCaptionBelow
+        .TooltipText = "单阳测顶"
+    End With
+    '------------------------------------------------------------------------------------
+    With 菜栏.Controls.Add(Type:=msoControlButton)
         .OnAction = "AUTL_热加载.AUTL_热加载"
         .FaceId = 527
         .Style = msoButtonIconAndCaptionBelow

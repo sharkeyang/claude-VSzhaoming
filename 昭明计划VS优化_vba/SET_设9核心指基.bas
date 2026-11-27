@@ -322,7 +322,7 @@ With 典码称
 '    .Add Key:="sh000869", Item:="HK银行"
     .Add Key:="sh513190", Item:="港股通金融ETF"
     .Add Key:="sh513060", Item:="恒生医疗"
-    .Add Key:="sh520600", Item:="港股汽车"
+'    .Add Key:="sh520600", Item:="港股汽车"
     .Add Key:="sh513330", Item:="恒生互联"
     .Add Key:="sh513050", Item:="中概互联"
 '    .Add Key:="sh513230", Item:="港股消费"
