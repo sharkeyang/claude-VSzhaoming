@@ -1,0 +1,2 @@
+昭明算展/谕组日/谕组日_sh600004.csv | cols=135 rows=5655 lastdate=2026/10/27 lastC46=上a
+昭明算展/谕组导出/谕组日/谕组日_sh600004.csv | cols=135 rows=5658 lastdate=2026/10/30 lastC46=上a
