@@ -192,8 +192,8 @@ IFS(周期条件DT8, 四土日,
 
 {--- 四土背景色 ---}
 DRAWGBK (四土='沃', RGB( 10, 33, 10)), LAYER7;
-DRAWGBK (四土='念', RGB( 10, 33, 33)), LAYER7;
-DRAWGBK (四土='念' and (周期条件DT8 and 日CD护级='下' or 日CD护级='忑'), RGB( 10, 10, 55)), LAYER7;
+DRAWGBK (四土='念', RGB( 10, 10, 33)), LAYER7;
+DRAWGBK (四土='念' and (周期条件DT8 and 日CD护级='下' or 日CD护级='忑'), RGB( 38, 10, 38)), LAYER7;
 DRAWGBK (四土='肋' , RGB( 10, 10, 10)), LAYER7;
 DRAWGBK (四土='肋' and (周期条件DT8 and 日CD护级='上' or 日CD护级='忐') , RGB( 10, 20, 10)), LAYER7;
 DRAWGBK (四土='禁', RGB( 44, 0, 0)), LAYER7;
@@ -561,9 +561,11 @@ FILLRGN(F1,F2,   F1<F2,  RGB(100, 40, 20), 1,RGB(0,90,50)   ),LAYER5;
 FILLRGN(F, F1,   F<F1,   RGB( 90, 30, 10), 1,RGB(0,100,50)   ),LAYER5;
 FILLRGN(F, FF,   F<FF,   RGB(200,0,60),    1,RGB(0, 250, 100)),LAYER5;
 {--------------------------------  买卖线  -----------------------------------------}
-BS: IFS(CPBX>=CPSX,'B','S'),,DRAWNULL,COLORgray;
+BS: IFS(CPBX>=CPSX,'B','S') + IFS(F>=CPSX,'+','-'),,DRAWNULL,COLORgray;
 DRAWTEXT(cross(CPBX,CPSX),JE,'B')       ,ALIGN1,VALIGN1,LAYER3,colorgray; 
 DRAWTEXT(cross(CPSX,CPBX),JE,'S')      ,ALIGN1,VALIGN1,LAYER3,colorgray;  
+DRAWTEXT(cross(F,CPSX),JE,'+')       ,ALIGN1,VALIGN1,LAYER3,colorbrown; 
+DRAWTEXT(cross(CPSX,F),JE,'-')      ,ALIGN1,VALIGN1,LAYER3,colorbrown;  
 {PARTLINE(CPBX,  1, RGB(99, 0,0)),LINETHICK1,LAYER3;}
 PARTLINE(CPSX,  1, RGB(0,10,0)),LINETHICK1,LAYER4;
 {===================================================================================}
