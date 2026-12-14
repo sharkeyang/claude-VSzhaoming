@@ -1081,21 +1081,6 @@ End If
                                 End If
                         End With
                 '========================================================================
-                        With .Cells(1, 位谕of周层Q链)
-                                If .Value = "" Then
-                                ElseIf InStr(.Value, "_") > 0 Then
-                                    .Font.Color = .Interior.Color
-                                    .Font.TintAndShade = -0.1
-                                End If
-                        End With
-                        With .Cells(1, 位谕of日层Q链)
-                                If .Value = "" Then
-                                ElseIf InStr(.Value, "_") > 0 Then
-                                    .Font.Color = .Interior.Color
-                                    .Font.TintAndShade = -0.1
-                                End If
-                        End With
-                '========================================================================
                         With .Cells(1, 位谕of周层等型)
                                 If .Value = "" Then
                                 ElseIf InStr(.Value, "7") > 0 Then
@@ -1109,11 +1094,26 @@ End If
                         With .Cells(1, 位谕of日层等型)
                                 If .Value = "" Then
                                 ElseIf InStr(.Value, "7") > 0 Then
-                                    .Font.Color = 常色二红
+                                    .Font.Color = 常色二蓝
                                 ElseIf InStr(.Value, "6") > 0 Then
-                                    .Font.Color = 常色三红
+                                    .Font.Color = 常色三蓝
                                 ElseIf InStr(.Value, "5") > 0 Then
-                                    .Font.Color = 常色五红
+                                    .Font.Color = 常色五蓝
+                                End If
+                        End With
+                '========================================================================
+                        With .Cells(1, 位谕of周层Q链)
+                                If .Value = "" Then
+                                ElseIf InStr(.Value, "_") > 0 Then
+                                    .Font.Color = .Interior.Color
+                                    .Font.TintAndShade = -0.1
+                                End If
+                        End With
+                        With .Cells(1, 位谕of日层Q链)
+                                If .Value = "" Then
+                                ElseIf InStr(.Value, "_") > 0 Then
+                                    .Font.Color = .Interior.Color
+                                    .Font.TintAndShade = -0.1
                                 End If
                         End With
                 '========================================================================

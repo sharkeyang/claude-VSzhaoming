@@ -234,12 +234,12 @@ Public Sub UGSOP_MENU_生成()
 '        .FaceId = 136
 '        .Style = msoButtonIconAndCaptionBelow
 '    End With
-'    With 菜栏.Controls.Add(Type:=msoControlButton)
-'        .OnAction = "IQQQ展擎瓜页前调更新排仓sSSC"
-'        .Caption = "sSSC仓"
-'        .FaceId = 136
-'        .Style = msoButtonIconAndCaptionBelow
-'    End With
+    With 菜栏.Controls.Add(Type:=msoControlButton)
+        .OnAction = "IQQQ展擎瓜页前调更新排仓sSSC"
+        .Caption = "sSSC仓"
+        .FaceId = 136
+        .Style = msoButtonIconAndCaptionBelow
+    End With
     '---------------------------------------------
             With 菜栏.Controls.Add(Type:=msoControlButton)
                 .OnAction = "UGSOP定时引擎开始"
