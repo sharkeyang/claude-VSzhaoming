@@ -352,7 +352,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     Dim 港股数 As Integer, 港股额 As Double
     Dim 港计数 As Boolean
     '--- 策略分类统计（新框架：周层大局首位 + 仓日类首位）---
-    Dim 周局典集 As New Dictionary, 周局典集额 As New Dictionary   '周层大局首位 H持/P备/Q备/Z退细分
+    Dim 周局典集 As New Dictionary, 周局典集额 As New Dictionary   '周层大局首位 H持/P试/Q备/Z勿细分
     Dim 仓日典集 As New Dictionary, 仓日典集额 As New Dictionary   '仓日类首位 多持/多截/空持/空截
     Dim 福仓日典集 As New Dictionary, 福仓日典集额 As New Dictionary   '福账户 仓日类
     Dim 彦仓日典集 As New Dictionary, 彦仓日典集额 As New Dictionary   '彦账户 仓日类
@@ -482,20 +482,20 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
                 彦仓额 = 彦仓额 + 单票额 * 彦仓数 / (福仓数 + 彦仓数)
             End If
             '--- 策略分类统计（新框架：周层大局首位 + 仓日类首位，两套独立）---
-            '① 周层大局首位：H持/P备/Q备/Z退（Z退细分 z禁/x弃/y虎）
+            '① 周层大局首位：H持/P试/Q备/Z勿（Z勿细分 z禁/y弃）+ Z减
             Select Case Left$(谕组(X, 位谕of周层大局), 1)
                 Case "H": 周局键 = "H持"
-                Case "P": 周局键 = "P备"
+                Case "P": 周局键 = "P试"
                 Case "Q": 周局键 = "Q备"
                 Case "Z"
-                    If InStr(谕组(X, 位谕of周层大局), "z禁") > 0 Then
-                        周局键 = "Z退·禁"
-                    ElseIf InStr(谕组(X, 位谕of周层大局), "x弃") > 0 Then
-                        周局键 = "Z退·弃"
-                    ElseIf InStr(谕组(X, 位谕of周层大局), "y虎") > 0 Then
-                        周局键 = "Z退·虎"
+                    If InStr(谕组(X, 位谕of周层大局), "Z减") > 0 Then
+                        周局键 = "Z减"
+                    ElseIf InStr(谕组(X, 位谕of周层大局), "z禁") > 0 Then
+                        周局键 = "Z勿·禁"
+                    ElseIf InStr(谕组(X, 位谕of周层大局), "y弃") > 0 Then
+                        周局键 = "Z勿·弃"
                     Else
-                        周局键 = "Z退·其他"
+                        周局键 = "Z勿·其他"
                     End If
                 Case Else: 周局键 = "无"
             End Select
@@ -624,10 +624,10 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
             If Left$(谕组(X, 位谕of仓日类), 2) = "空持" And 谕组(X, 位谕of仓持数) > 0 Then
                 策略违规 = 策略违规 & "[仅做多]空持持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of仓日类) & vbCrLf
             End If
-            '③ 周层大局=Z退（z禁/x弃/y虎 任一）却重仓（仓位比≥0.5）→ 违规
+            '③ 周层大局=Z勿（z禁/y弃 任一）却重仓（仓位比≥0.5）→ 违规
             If Left$(谕组(X, 位谕of周层大局), 1) = "Z" Then
                 If 仓值 >= 0.5 Then
-                    策略违规 = 策略违规 & "[Z退重仓]:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层大局) & " 仓" & 仓值 & vbCrLf
+                    策略违规 = 策略违规 & "[Z勿重仓]:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层大局) & " 仓" & 仓值 & vbCrLf
                 End If
             End If
         End If
@@ -1051,7 +1051,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     With WSTO.Rows(末行).Font: .Bold = True: End With
     With WSTO.Rows(末行).Interior: .Color = 常色九灰: End With
     末行 = 末行 + 1
-    周局表 = Array("H持", "P备", "Q备", "Z退·禁", "Z退·弃", "Z退·虎", "Z退·其他", "无")
+    周局表 = Array("H持", "P试", "Q备", "Z勿·禁", "Z勿·弃", "Z减", "Z勿·其他", "无")
     For Each 周局 In 周局表
         If 周局典集.Exists(周局) Then
             周局数 = 周局典集(周局): 周局额 = 周局典集额(周局)

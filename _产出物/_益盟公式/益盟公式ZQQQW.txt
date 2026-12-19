@@ -193,7 +193,7 @@ IFS(周期条件DT8, 四土日,
 {--- 四土背景色 ---}
 DRAWGBK (四土='沃', RGB( 10, 33, 10)), LAYER7;
 DRAWGBK (四土='念', RGB( 10, 10, 33)), LAYER7;
-DRAWGBK (四土='念' and (周期条件DT8 and 日CD护级='下' or 日CD护级='忑'), RGB( 38, 10, 38)), LAYER7;
+DRAWGBK (四土='念' and (周期条件DT8 and 日CD护级='下' or 日CD护级='忑'), RGB( 30, 10, 43)), LAYER7;
 DRAWGBK (四土='肋' , RGB( 10, 10, 10)), LAYER7;
 DRAWGBK (四土='肋' and (周期条件DT8 and 日CD护级='上' or 日CD护级='忐') , RGB( 10, 20, 10)), LAYER7;
 DRAWGBK (四土='禁', RGB( 44, 0, 0)), LAYER7;
@@ -208,20 +208,21 @@ IFS(周期条件DT9 and 均线条件JA上JB and not(均线条件JZ上JB), '雀',
 )))),DRAWNULL,COLORbrown;
 四波,DRAWNULL,COLORwhite;
 {===================================================================================}
-{--- 周层大局前四位（仿VBA周层大局，2026-11-22）---}
-{--- 格式：操作码(1位)+四土(1位)+护级(1位)+护段(1位)，如 Z退z禁/P备A2储/H持A正 ---}
+{--- 周层大局前四位（仿VBA周层大局，2026-12-19 同步新标签）---}
+{--- 格式：操作码(1位)+四土(1位)+护级(1位)+护段(1位)，如 Z勿z禁/P试A2储/H持A正 ---}
+{--- 操作码：H持=主战场 / P试=试仓区 / Q备=备选区 / Z减=逐步减仓 / Z勿=勿介入 ---}
 周层大局前四位 :=
-IFS(周期条件DT9 and 四土周='禁', 'Z退z禁',
-IFS(周期条件DT9 and 四土周='念' and 周WXZC之下, 'P备A2储',
-IFS(周期条件DT9 and 四土周='肋' and 周WXZC之下 and 四波='龙', 'P备A1储',
-IFS(周期条件DT9 and 四土周='肋' and 周WXZC之下 and 四波='武', 'Q备B3储',
-IFS(周期条件DT9 and 四土周='肋' and 周WXZC之下, 'Z退x弃',
-IFS(周期条件DT9 and 四土周='肋' and 周WXZC之上, 'Q备B2肋',
+IFS(周期条件DT9 and 四土周='禁', 'Z勿z禁',
+IFS(周期条件DT9 and 四土周='念' and 周WXZC之下, 'P试A2储',
+IFS(周期条件DT9 and 四土周='肋' and 周WXZC之下 and 四波='龙', 'P试A1储',
+IFS(周期条件DT9 and 四土周='肋' and 周WXZC之下 and 四波='武', 'Q备B6储',
+IFS(周期条件DT9 and 四土周='肋' and 周WXZC之下, 'Z勿y弃',
 IFS(周期条件DT9 and 四土周='沃' and 周WXZC之上 and 四波='武', 'Q备B1武',
 IFS(周期条件DT9 and 四土周='沃' and 周WXZC之上, 'H持A正',
-IFS(周期条件DT9 and 四土周='念' and 周WXZC之上 and 四波='龙', 'H持e根',
-IFS(周期条件DT9 and 四土周='念' and 周WXZC之上 and 四波='雀', 'H持v破',
-IFS(周期条件DT9 and 四土周='念' and 周WXZC之上, 'Z退y虎',
+IFS(周期条件DT9 and 四土周='念' and 周WXZC之上 and 四波='龙', 'H持Ae根',
+IFS(周期条件DT9 and 四土周='念' and 周WXZC之上 and 四波='雀', 'H持Cv破',
+IFS(周期条件DT9 and 四土周='念' and 周WXZC之上, 'Z减C虎',
+IFS(周期条件DT9 and 四土周='肋' and 周WXZC之上, 'Z减C肋',
 ''
 ))))))))))),DRAWNULL,COLORbrown;
 周层大局前四位,DRAWNULL,COLORcyan;
@@ -487,8 +488,8 @@ DT1970_WD := DATETOD1970(DATE)-WEEKDAY;
 {周节点}
 DRAWTEXT(周期条件DT8 and ref(DT1970_WD,1)<DT1970_WD, JC, 'o'),COLORyellow,LAYER1;
 {月节点}
-STICKLINE(周期条件DT8 and ref(month,1)<>month,JA,JE,0.1,-1000),COLORRED;
-STICKLINE(周期条件DT9 and ref(month,1)<>month,JA,JC,0.1,-1000),COLORblue,layer6;
+STICKLINE(周期条件DT8 and ref(month,1)<>month,JA,JE,0.1,-1000),COLORblack;
+STICKLINE(周期条件DT9 and ref(month,1)<>month,JA,JC,0.1,-1000),COLORblack,layer6;
 {===================================================================================}
 
 
@@ -557,11 +558,12 @@ FFS  := DMA(FS,0.6);
 {================================  布线  ===========================================}
 FILLRGN(F3,CPSX, F3<CPSX,RGB(120, 60, 40), 1,RGB(0, 70,50)   ),LAYER5;
 FILLRGN(F2,F3,   F2<F3,  RGB(110, 50, 30), 1,RGB(0, 80,50)   ),LAYER5;
-FILLRGN(F1,F2,   F1<F2,  RGB(100, 40, 20), 1,RGB(0,90,50)   ),LAYER5;
+FILLRGN(F1,F2,   F1<F2,  RGB(100, 40, 20), 1,RGB(0, 90,50)   ),LAYER5;
 FILLRGN(F, F1,   F<F1,   RGB( 90, 30, 10), 1,RGB(0,100,50)   ),LAYER5;
 FILLRGN(F, FF,   F<FF,   RGB(200,0,60),    1,RGB(0, 250, 100)),LAYER5;
 {--------------------------------  买卖线  -----------------------------------------}
-BS: IFS(CPBX>=CPSX,'B','S') + IFS(F>=CPSX,'+','-'),,DRAWNULL,COLORgray;
+BS: IFS(CPBX>=CPSX,'B','S') 
++ IFS(F>=CPBX,'好','坏'),,DRAWNULL,COLORgray;
 DRAWTEXT(cross(CPBX,CPSX),JE,'B')       ,ALIGN1,VALIGN1,LAYER3,colorgray; 
 DRAWTEXT(cross(CPSX,CPBX),JE,'S')      ,ALIGN1,VALIGN1,LAYER3,colorgray;  
 DRAWTEXT(cross(F,CPSX),JE,'+')       ,ALIGN1,VALIGN1,LAYER3,colorbrown; 
