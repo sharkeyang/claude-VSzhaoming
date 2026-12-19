@@ -628,7 +628,7 @@ End If
                     '------------------------------------------------------------------------
                     '针对势型：非可持有
                     '------------------------------------------------------------------------
-                    ElseIf InStr(.Cells(1, 位谕of周层大局), "Z减") > 0 Then
+                    ElseIf Left(.Cells(1, 位谕of周层大局), 1) = "X" Then
                                     For Y = 位谕始of族周层 To 位谕终of族周层
                                         With .Cells(1, Y)
                                             值TintAndShade = .Interior.TintAndShade
@@ -953,12 +953,14 @@ End If
                 '========================================================================
                         With .Cells(1, 位谕of周层联动)
                                 If .Value = "" Then
-                                ElseIf InStr(.Value, "×") > 0 Then
-                                    .Font.Color = 常色三红
+                                ElseIf InStr(.Value, "观") > 0 Then
+                                    .Font.Color = 常色三青
                                 ElseIf InStr(.Value, "减") > 0 Then
                                     .Font.Color = 常色二红
                                 ElseIf InStr(.Value, "多截") > 0 Then
-                                    .Font.Color = 常色五红
+                                    .Font.Color = 常色四红
+                                ElseIf InStr(.Value, "×") > 0 Then
+                                    .Font.Color = 常色二灰
                                 End If
                         End With
                 '========================================================================
@@ -971,7 +973,7 @@ End If
                                 ElseIf InStr(.Value, "NF") > 0 Then
                                     .Font.Color = 常色五青
                                 ElseIf InStr(.Value, "FN") > 0 Then
-                                    .Font.Color = 常色五黄
+                                    .Font.Color = 常色四黄
                                 End If
                         End With
                         With .Cells(1, 位谕of日层波型)
@@ -981,7 +983,7 @@ End If
                                 ElseIf InStr(.Value, "NF") > 0 Then
                                     .Font.Color = 常色五青
                                 ElseIf InStr(.Value, "FN") > 0 Then
-                                    .Font.Color = 常色五黄
+                                    .Font.Color = 常色四黄
                                 End If
                         End With
 '                '========================================================================
