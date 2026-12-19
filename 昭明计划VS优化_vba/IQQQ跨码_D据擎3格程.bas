@@ -357,17 +357,17 @@ Function IQQQ跨码展擎_按行汇总( _
 '========================================================================================
     Dim 行号遍历 As Integer
     For 行号遍历 = 基行 To 末行
-    CIDL = WS.Cells(行号遍历, 位qt代码).Value
-    是否执行 = False
-    If 是否跨码 = True Then
-        If UBCID是代码(CIDL) = True Then
-            是否执行 = True
+        CIDL = WS.Cells(行号遍历, 位qt代码).Value
+        是否执行 = False
+        If 是否跨码 = True Then
+            If UBCID是代码(CIDL) = True Then
+                是否执行 = True
+            End If
+        Else
+                '针对算展
+                是否执行 = 是否算展
         End If
-    Else
-            '针对算展
-            是否执行 = 是否算展
-    End If
-    If 是否执行 = True Then
+        If 是否执行 = True Then
 '########################################################################################
 '跨码
 '########################################################################################
@@ -613,7 +613,7 @@ End If
                                     For Y = 位谕始of族周层 To 位谕终of族周层
                                         With .Cells(1, Y)
                                             值TintAndShade = .Interior.TintAndShade
-                                            .Interior.Color = 常色六青
+                                            .Interior.Color = 常色八青
                                             .Interior.TintAndShade = 值TintAndShade
                                         End With
                                     Next

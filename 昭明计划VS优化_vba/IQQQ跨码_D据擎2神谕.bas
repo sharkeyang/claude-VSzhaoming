@@ -2165,6 +2165,7 @@ If UBCID是代码(CIDL) = True Then
                 Else
                     值周四波 = Mid$(谕组(X, 位谕of周层波型), 3, 1)
                 End If
+            '============================================================================
 '########################################################################################
             '============================================================================
             '位谕of日层波型
@@ -2258,6 +2259,7 @@ If UBCID是代码(CIDL) = True Then
                 Else
                         谕组(X, 位谕of日层波型) = 谕组(X, 位谕of日层波型) & "." & Left$(谕组(X, 位谕of日层界), 2)
                 End If
+            '============================================================================
 '########################################################################################
 
 
@@ -2491,14 +2493,14 @@ If UBCID是代码(CIDL) = True Then
                             If 值周四波 = "龙" Then
                                 谕组(X, 位谕of周层大局) = "P备A1储" 'A2代表WXAB正交
                             ElseIf 值周四波 = "武" Then
-                                谕组(X, 位谕of周层大局) = "Q备B3储" 'B代表WXAB负交
+                                谕组(X, 位谕of周层大局) = "Q备B6储" 'B代表WXAB负交
                             Else
                                 谕组(X, 位谕of周层大局) = "Z退x弃"
                             End If
                         End If
                     Else
                         If InStr(谕组(X, 位谕of周层土型), "肋") > 0 Then
-                                谕组(X, 位谕of周层大局) = "Q备B2肋" 'B代表WXAB负交
+                                谕组(X, 位谕of周层大局) = "Q备C3肋" 'B代表WXAB负交
                         ElseIf InStr(谕组(X, 位谕of周层土型), "沃") > 0 Then
                             If 值周四波 = "武" Then
                                 谕组(X, 位谕of周层大局) = "Q备B1武" 'B代表WXAB负交
@@ -2508,9 +2510,9 @@ If UBCID是代码(CIDL) = True Then
                             End If
                         ElseIf InStr(谕组(X, 位谕of周层土型), "念") > 0 Then
                             If 值周四波 = "龙" Then
-                                谕组(X, 位谕of周层大局) = "H持e根"
+                                谕组(X, 位谕of周层大局) = "H持Ae根"
                             ElseIf 值周四波 = "雀" Then
-                                谕组(X, 位谕of周层大局) = "H持v破"
+                                谕组(X, 位谕of周层大局) = "H持Cv破"
                             Else
                                 谕组(X, 位谕of周层大局) = "Z退y虎"
                             End If
@@ -2576,14 +2578,14 @@ If UBCID是代码(CIDL) = True Then
                             If 值日四波 = "龙" Then
                                 谕组(X, 位谕of日层大局) = "P备A1储"
                             ElseIf 值日四波 = "武" Then
-                                谕组(X, 位谕of日层大局) = "Q备B3储"
+                                谕组(X, 位谕of日层大局) = "Q备B6储"
                             Else
                                 谕组(X, 位谕of日层大局) = "Z退x弃"
                             End If
                         End If
                     Else
                         If InStr("忠", 日AB护级) > 0 Then
-                                谕组(X, 位谕of日层大局) = "Q备B2肋"
+                                谕组(X, 位谕of日层大局) = "Q备C3肋"
                         ElseIf InStr("上忐", 日AB护级) > 0 Then
                             If 值日四波 = "武" Then
                                 谕组(X, 位谕of日层大局) = "Q备B1武"
@@ -2593,9 +2595,9 @@ If UBCID是代码(CIDL) = True Then
                             End If
                         ElseIf InStr("中下忑", 日AB护级) > 0 Then
                             If 值日四波 = "龙" Then
-                                谕组(X, 位谕of日层大局) = "H持e根"
+                                谕组(X, 位谕of日层大局) = "H持Ae根"
                             ElseIf 值日四波 = "雀" Then
-                                谕组(X, 位谕of日层大局) = "H持v破"
+                                谕组(X, 位谕of日层大局) = "H持Cv破"
                             Else
                                 谕组(X, 位谕of日层大局) = "Z退y虎"
                             End If
@@ -2689,54 +2691,54 @@ If UBCID是代码(CIDL) = True Then
                     '--------------------------------------------------------------------
                     Dim 日X操作 As String: 日X操作 = ""
                     If 日类BTZE > 0 Then
-                        '多头策略
-                        If 日类BTZD > 0 And 日类BTZC > 0 Then
-                            日X操作 = "多持"                    '两线之上，多头持有
-                        ElseIf 日类BTZD < 0 And 日类BTZC < 0 Then
-                            日X操作 = "多截"                    '两线之下，多头截断
-                        Else
-                            '中间区：按路径衍生
-                            If 日类BTCD > 0 Then
-                                '情况1：DTCD>0，DTZC<0，DTZD>0（多头排列，价格在DJC下、DJD上）
-                                If Abs(日类BTZC) < Abs(日类BTZD) Then
-                                    日X操作 = "多持"            '刚跌破DJC，从C+D降入
-                                Else
-                                    日X操作 = "多截"            '刚站上DJD，从C-D升入
-                                End If
+                            '多头策略
+                            If 日类BTZD > 0 And 日类BTZC > 0 Then
+                                日X操作 = "多持"                    '两线之上，多头持有
+                            ElseIf 日类BTZD < 0 And 日类BTZC < 0 Then
+                                日X操作 = "多截"                    '两线之下，多头截断
                             Else
-                                '情况2：DTCD<0，DTZD<0，DTZC>0（空头排列，价格在DJD下、DJC上）
-                                If Abs(日类BTZD) < Abs(日类BTZC) Then
-                                    日X操作 = "多持"            '刚跌破DJD，从C+D降入
+                                '中间区：按路径衍生
+                                If 日类BTCD > 0 Then
+                                    '情况1：DTCD>0，DTZC<0，DTZD>0（多头排列，价格在DJC下、DJD上）
+                                    If Abs(日类BTZC) < Abs(日类BTZD) Then
+                                        日X操作 = "多持"            '刚跌破DJC，从C+D降入
+                                    Else
+                                        日X操作 = "多截"            '刚站上DJD，从C-D升入
+                                    End If
                                 Else
-                                    日X操作 = "多截"            '刚站上DJC，从C-D升入
+                                    '情况2：DTCD<0，DTZD<0，DTZC>0（空头排列，价格在DJD下、DJC上）
+                                    If Abs(日类BTZD) < Abs(日类BTZC) Then
+                                        日X操作 = "多持"            '刚跌破DJD，从C+D降入
+                                    Else
+                                        日X操作 = "多截"            '刚站上DJC，从C-D升入
+                                    End If
                                 End If
                             End If
-                        End If
                     Else
-                        '空头策略
-                        If 日类BTZD < 0 And 日类BTZC < 0 Then
-                            日X操作 = "空持"                    '两线之下，空头持有
-                        ElseIf 日类BTZD > 0 And 日类BTZC > 0 Then
-                            日X操作 = "空截"                    '两线之上，空头截断
-                        Else
-                            '中间区：按路径衍生（镜面对称）
-                            '空头：从C+D降入（刚跌破）→空截（延续空截）；从C-D升入（刚站上）→空持（延续空持）
-                            If 日类BTCD < 0 Then
-                                '情况1：DTCD<0，DTZC>0，DTZD<0（空头排列，价格在DJC上、DJD下）
-                                If Abs(日类BTZD) < Abs(日类BTZC) Then
-                                    日X操作 = "空截"            '刚跌破DJD，从C+D降入
-                                Else
-                                    日X操作 = "空持"            '刚站上DJC，从C-D升入
-                                End If
+                            '空头策略
+                            If 日类BTZD < 0 And 日类BTZC < 0 Then
+                                日X操作 = "空持"                    '两线之下，空头持有
+                            ElseIf 日类BTZD > 0 And 日类BTZC > 0 Then
+                                日X操作 = "空截"                    '两线之上，空头截断
                             Else
-                                '情况2：DTCD>0，DTZD>0，DTZC<0（多头排列，价格在DJD上、DJC下）
-                                If Abs(日类BTZC) < Abs(日类BTZD) Then
-                                    日X操作 = "空截"            '刚跌破DJC，从C+D降入
+                                '中间区：按路径衍生（镜面对称）
+                                '空头：从C+D降入（刚跌破）→空截（延续空截）；从C-D升入（刚站上）→空持（延续空持）
+                                If 日类BTCD < 0 Then
+                                    '情况1：DTCD<0，DTZC>0，DTZD<0（空头排列，价格在DJC上、DJD下）
+                                    If Abs(日类BTZD) < Abs(日类BTZC) Then
+                                        日X操作 = "空截"            '刚跌破DJD，从C+D降入
+                                    Else
+                                        日X操作 = "空持"            '刚站上DJC，从C-D升入
+                                    End If
                                 Else
-                                    日X操作 = "空持"            '刚站上DJD，从C-D升入
+                                    '情况2：DTCD>0，DTZD>0，DTZC<0（多头排列，价格在DJD上、DJC下）
+                                    If Abs(日类BTZC) < Abs(日类BTZD) Then
+                                        日X操作 = "空截"            '刚跌破DJC，从C+D降入
+                                    Else
+                                        日X操作 = "空持"            '刚站上DJD，从C-D升入
+                                    End If
                                 End If
                             End If
-                        End If
                     End If
                     '--------------------------------------------------------------------
                     谕组(X, 位谕of仓日类) = 日X操作 & 谕组(X, 位谕of日层土型) & 日CD护级 & Left$(组结算(X, 基位日类 + 位os层护段AB), 1)
