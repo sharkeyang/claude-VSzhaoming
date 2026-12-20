@@ -512,38 +512,43 @@ Public Function STCALL花册管理_重制花天P3正程导入华宝(Optional ByR
     '格式化：花册
     '------------------------------------------------------------------------------------
     Call STCALL花册工具_花册格程(WS花册)
-    ' 写入资金汇总到 Name（按账户区分）
-    Debug.Print "Names创建前: ActiveWB=" & ActiveWorkbook.Name & " ThisWB=" & ThisWorkbook.Name
+    ' 写入资金汇总到 Name（按账户区分）；旧格式无资金汇总，不写0防覆盖已有值
     Dim 名 As String
-    名 = 值常池名 & "总资产"
-    If UTL判断名字存在(名) Then
-        ThisWorkbook.Names(名).RefersTo = "=" & 总资产
+    Dim 资金提示 As String
+    If 首格 = "币种" Then
+        Debug.Print "Names创建前: ActiveWB=" & ActiveWorkbook.Name & " ThisWB=" & ThisWorkbook.Name
+        名 = 值常池名 & "总资产"
+        If UTL判断名字存在(名) Then
+            ThisWorkbook.Names(名).RefersTo = "=" & 总资产
+        Else
+            ThisWorkbook.Names.Add Name:=名, RefersTo:="=" & 总资产
+        End If
+        名 = 值常池名 & "市值总额"
+        If UTL判断名字存在(名) Then
+            ThisWorkbook.Names(名).RefersTo = "=" & 参考市值
+        Else
+            ThisWorkbook.Names.Add Name:=名, RefersTo:="=" & 参考市值
+        End If
+        名 = 值常池名 & "可用资金"
+        If UTL判断名字存在(名) Then
+            ThisWorkbook.Names(名).RefersTo = "=" & 可用
+        Else
+            ThisWorkbook.Names.Add Name:=名, RefersTo:="=" & 可用
+        End If
+        ' 验证Name
+        Debug.Print "Name验证: " & 值常池名 & "总资产=" & Evaluate(值常池名 & "总资产")
+        Debug.Print "Name验证: " & 值常池名 & "市值总额=" & Evaluate(值常池名 & "市值总额")
+        Debug.Print "Name验证: " & 值常池名 & "可用资金=" & Evaluate(值常池名 & "可用资金")
     Else
-        ThisWorkbook.Names.Add Name:=名, RefersTo:="=" & 总资产
+        资金提示 = "? 旧格式无资金汇总，资金Name未更新（原值保留）" & vbCrLf
     End If
-    名 = 值常池名 & "市值总额"
-    If UTL判断名字存在(名) Then
-        ThisWorkbook.Names(名).RefersTo = "=" & 参考市值
-    Else
-        ThisWorkbook.Names.Add Name:=名, RefersTo:="=" & 参考市值
-    End If
-    名 = 值常池名 & "可用资金"
-    If UTL判断名字存在(名) Then
-        ThisWorkbook.Names(名).RefersTo = "=" & 可用
-    Else
-        ThisWorkbook.Names.Add Name:=名, RefersTo:="=" & 可用
-    End If
-    ' 验证Name
-    Debug.Print "Name验证: " & 值常池名 & "总资产=" & Evaluate(值常池名 & "总资产")
-    Debug.Print "Name验证: " & 值常池名 & "市值总额=" & Evaluate(值常池名 & "市值总额")
-    Debug.Print "Name验证: " & 值常池名 & "可用资金=" & Evaluate(值常池名 & "可用资金")
     'WS花册.Activate
     Set WS花册 = Nothing
 '========================================================================================
 '返回
 '========================================================================================
     UTL宏工具_END
-    MSG = "导入持仓 >>" & 计数导入 & vbCrLf
+    MSG = "导入持仓 >>" & 计数导入 & vbCrLf & 资金提示
     STCALL花册管理_重制花天P3正程导入华宝 = 计数导入
 End Function
 '========================================================================================

@@ -2114,18 +2114,18 @@ If UBCID是代码(CIDL) = True Then
                                 End If
                             ElseIf (组结算(X, 基位周类 + 位os龟BT底) * -1 > -1 * 周类BTZB) Then
                                     If 周类BTZA > 0 Then
-                                        谕组(X, 位谕of周层波型) = 谕组(X, 位谕of周层波型) & "De虎头根"
+                                        谕组(X, 位谕of周层波型) = 谕组(X, 位谕of周层波型) & "Ce虎头根"
                                     Else
-                                        谕组(X, 位谕of周层波型) = 谕组(X, 位谕of周层波型) & "Dd虎头芽"
+                                        谕组(X, 位谕of周层波型) = 谕组(X, 位谕of周层波型) & "Cd虎头芽"
                                     End If
                             Else
                                 If 周类BTZA > 0 Then
-                                        谕组(X, 位谕of周层波型) = 谕组(X, 位谕of周层波型) & "Fe虎震根"
+                                        谕组(X, 位谕of周层波型) = 谕组(X, 位谕of周层波型) & "Be虎震根"
                                 ElseIf 周类BTZA <= -1 * 组结算(X, 基位周类 + 位os龟BT底) Then
-                                        谕组(X, 位谕of周层波型) = 谕组(X, 位谕of周层波型) & "Fa虎震〇"
+                                        谕组(X, 位谕of周层波型) = 谕组(X, 位谕of周层波型) & "Ba虎震〇"
                                         '注20260131：要区分柱排，升排（可接受）人排（需谨慎）跌排（应退出）。
                                 Else
-                                        谕组(X, 位谕of周层波型) = 谕组(X, 位谕of周层波型) & "Fd虎震芽"
+                                        谕组(X, 位谕of周层波型) = 谕组(X, 位谕of周层波型) & "Bd虎震芽"
                                 End If
                             End If
                         '----------------------------------------------------------------
@@ -2223,17 +2223,17 @@ If UBCID是代码(CIDL) = True Then
                         End If
                     ElseIf (组结算(X, 基位日类 + 位os龟BT底) * -1 > -1 * 日类BTZB) Then
                         If 日类BTZA > 0 Then
-                            谕组(X, 位谕of日层波型) = 谕组(X, 位谕of日层波型) & "De虎头根"
+                            谕组(X, 位谕of日层波型) = 谕组(X, 位谕of日层波型) & "Ce虎头根"
                         Else
-                            谕组(X, 位谕of日层波型) = 谕组(X, 位谕of日层波型) & "Dd虎头芽"
+                            谕组(X, 位谕of日层波型) = 谕组(X, 位谕of日层波型) & "Cd虎头芽"
                         End If
                     Else
                         If 日类BTZA > 0 Then
-                            谕组(X, 位谕of日层波型) = 谕组(X, 位谕of日层波型) & "Fe虎震根"
+                            谕组(X, 位谕of日层波型) = 谕组(X, 位谕of日层波型) & "Be虎震根"
                         ElseIf 日类BTZA <= -1 * 组结算(X, 基位日类 + 位os龟BT底) Then
-                            谕组(X, 位谕of日层波型) = 谕组(X, 位谕of日层波型) & "Fa虎震〇"
+                            谕组(X, 位谕of日层波型) = 谕组(X, 位谕of日层波型) & "Ba虎震〇"
                         Else
-                            谕组(X, 位谕of日层波型) = 谕组(X, 位谕of日层波型) & "Fd虎震芽"
+                            谕组(X, 位谕of日层波型) = 谕组(X, 位谕of日层波型) & "Bd虎震芽"
                         End If
                     End If
                 ElseIf 日类BTAB < 0 Then

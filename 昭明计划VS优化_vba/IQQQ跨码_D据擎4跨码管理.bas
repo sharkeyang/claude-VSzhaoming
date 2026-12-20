@@ -39,7 +39,9 @@ Public Function IQQQ跨码据擎_数程生成跨码管理1仓位管理( _
     CIDL = 组结算(X, 基位日类 + 位os代码)
     If UBCID是代码(CIDL) = False Then Exit Function
     '========================================================================================
-    '获取仓数量（按位qt仓主选择福/彦）
+    '获取仓数量（两账户合并）
+    '注20261220：仓位比改为福+彦合并计算——此前只读仓主一侧，跨账户持仓仓位比漏算、
+    '            仓限倍检测低估。仓主仍作"是否纳入管理"的门槛（空=不管理）。
     '========================================================================================
     Dim 值仓持数总 As Double, 值仓总额总 As Double
     Dim 值仓福数 As Double, 值仓福本 As Double
@@ -47,22 +49,19 @@ Public Function IQQQ跨码据擎_数程生成跨码管理1仓位管理( _
     值仓持数总 = 0: 值仓总额总 = 0
     值仓福数 = 0: 值仓福本 = 0
     值仓彦数 = 0: 值仓彦本 = 0
-    '根据位qt仓主判断用哪个账户
-    If 谕组(X, 位qt仓主) = 常仓名宝福 Then
-        '福仓：只读福仓列
-        If InStr(组结算(X, 位列花天仓宝福), "|") > 0 Then
-            值仓福数 = Val(Left$(组结算(X, 位列花天仓宝福), InStr(组结算(X, 位列花天仓宝福), "|") - 1))
-            值仓福本 = Val(Mid$(组结算(X, 位列花天仓宝福), InStr(组结算(X, 位列花天仓宝福), "|") + 1))
-        End If
-    ElseIf 谕组(X, 位qt仓主) = 常仓名宝彦 Then
-        '彦仓：只读彦仓列
-        If InStr(组结算(X, 位列花天仓宝彦), "|") > 0 Then
-            值仓彦数 = Val(Left$(组结算(X, 位列花天仓宝彦), InStr(组结算(X, 位列花天仓宝彦), "|") - 1))
-            值仓彦本 = Val(Mid$(组结算(X, 位列花天仓宝彦), InStr(组结算(X, 位列花天仓宝彦), "|") + 1))
-        End If
-    Else
-        '位qt仓主为空，不做仓位计算
+    If 谕组(X, 位qt仓主) <> 常仓名宝福 And 谕组(X, 位qt仓主) <> 常仓名宝彦 Then
+        '仓主为空，不做仓位计算
         Exit Function
+    End If
+    '福仓列有值则读
+    If InStr(组结算(X, 位列花天仓宝福), "|") > 0 Then
+        值仓福数 = Val(Left$(组结算(X, 位列花天仓宝福), InStr(组结算(X, 位列花天仓宝福), "|") - 1))
+        值仓福本 = Val(Mid$(组结算(X, 位列花天仓宝福), InStr(组结算(X, 位列花天仓宝福), "|") + 1))
+    End If
+    '彦仓列有值则读（与福仓合并）
+    If InStr(组结算(X, 位列花天仓宝彦), "|") > 0 Then
+        值仓彦数 = Val(Left$(组结算(X, 位列花天仓宝彦), InStr(组结算(X, 位列花天仓宝彦), "|") - 1))
+        值仓彦本 = Val(Mid$(组结算(X, 位列花天仓宝彦), InStr(组结算(X, 位列花天仓宝彦), "|") + 1))
     End If
     '合并（累加持仓数，加权平均成本）
     值仓持数总 = 值仓福数 + 值仓彦数
@@ -220,7 +219,7 @@ End Function
 '========================================================================================
 ' IQQQ展擎筛程至A2组合管理检查 — 组合管理体检报告
 ' 由主控流程在神谕计算完成后调用，只读取不写入。
-' 输出：Sheet 体检表（概览、行业分布、策略分布、风控检查、持仓明细）
+' 输出：Sheet 体检表（概览、行业分布、风控检查、持仓明细、仓位分布、组合调整）
 ' 读取谕组：位qt代码、位谕of仓持数、位谕of仓持额、位谕of仓位比等
 ' 读取花册：福仓/彦仓持仓数据用于双账户分解
 '========================================================================================
@@ -255,16 +254,6 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     Dim 行业 As Variant
     Dim 行业额 As Double
     Dim 行业典集 As New Dictionary
-    Dim 行业轮动典集 As New Dictionary
-    Dim 轮动 As String
-    '--- 策略统计 ---
-    Dim 策略典集 As New Dictionary
-    Dim 策略典集额 As New Dictionary
-    Dim 总命分 As Double: 总命分 = 0
-    Dim 总策分 As Double: 总策分 = 0
-    Dim 命分票数 As Integer: 命分票数 = 0
-    Dim 策分票数 As Integer: 策分票数 = 0
-    Dim 月策略周 As Variant
     '--- 持仓明细 ---
     Dim 明细行 As Integer
     '--- 风控 ---
@@ -328,7 +317,8 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     Dim 北交股数 As Integer: 北交股数 = 0
     Dim 北交股额 As Double: 北交股额 = 0
     '--- 行业持仓股票列表 ---
-    Dim 行业股票典集 As New Dictionary  '行业→股票名称列表
+    Dim 行业仓日股票典集 As New Dictionary  '"行业|仓日类" → 该行业该类股票名称列表
+    Dim 行业仓日键 As String
     Dim 缺行业名单 As String: 缺行业名单 = ""  '无行业分类的股票名称列表
     '--- 双账户ETF/股票分类 ---
     Dim 福ETF数 As Integer, 彦ETF数 As Integer
@@ -354,11 +344,10 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     Dim 仓日典集 As New Dictionary, 仓日典集额 As New Dictionary   '仓日类首位 多持/多截/空持/空截
     Dim 福仓日典集 As New Dictionary, 福仓日典集额 As New Dictionary   '福账户 仓日类
     Dim 彦仓日典集 As New Dictionary, 彦仓日典集额 As New Dictionary   '彦账户 仓日类
-    Dim 周局键 As String, 仓日键 As String
+    Dim 福周局典集额 As New Dictionary, 彦周局典集额 As New Dictionary   '福/彦账户 周层大局 票额
+    Dim 周局键 As String, 周局值 As String, 仓日键 As String
     Dim 周局表 As Variant, 周局 As Variant, 周局数 As Integer, 周局额 As Double
     Dim 仓日表 As Variant, 仓日 As Variant, 仓日数 As Integer, 仓日额 As Double
-    Dim 策表 As Variant, 策 As Variant, 策数 As Integer, 策额 As Double
-    Dim 仓值 As Double
 '========================================================================================
 '建页
 '========================================================================================
@@ -479,57 +468,72 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
                 彦票数 = 彦票数 + 1
                 彦仓额 = 彦仓额 + 单票额 * 彦仓数 / (福仓数 + 彦仓数)
             End If
-            '--- 策略分类统计（新框架：周层大局首位 + 仓日类首位，两套独立）---
-            '① 周层大局首位：H持/P试/Q观/Z勿（Z勿细分 z禁/y弃）+ X减
-            Select Case Left$(谕组(X, 位谕of周层大局), 1)
-                Case "H": 周局键 = "H持"
-                Case "P": 周局键 = "P试"
-                Case "Q": 周局键 = "Q观"
-                Case "X": 周局键 = "X减"
-                Case "Z"
-                    If InStr(谕组(X, 位谕of周层大局), "z禁") > 0 Then
-                        周局键 = "Z勿·禁"
-                    ElseIf InStr(谕组(X, 位谕of周层大局), "y弃") > 0 Then
-                        周局键 = "Z勿·弃"
-                    Else
-                        周局键 = "Z勿·其他"
-                    End If
-                Case Else: 周局键 = "无"
+            '--- 策略分类统计（新框架：周层大局 + 仓日类首位，两套独立）---
+            '① 周层大局：H持细分 A正/Ae根/Cv破，其余按首字合并；后缀(./_原信息)不参与分类
+            周局值 = 谕组(X, 位谕of周层大局)
+            Select Case True
+                Case 周局值 Like "H持A正*": 周局键 = "H持A正"
+                Case 周局值 Like "H持Ae根*": 周局键 = "H持Ae根"
+                Case 周局值 Like "H持Cv破*": 周局键 = "H持Cv破"
+                Case 周局值 Like "P试*": 周局键 = "P试"
+                Case 周局值 Like "Q观*": 周局键 = "Q观"
+                Case 周局值 Like "X减*": 周局键 = "X减"
+                Case 周局值 Like "Z勿z禁*": 周局键 = "Z勿z禁"
+                Case 周局值 Like "Z勿y弃*": 周局键 = "Z勿y弃"
+                Case Else: 周局键 = ""
             End Select
-            If 周局典集.Exists(周局键) Then
-                周局典集(周局键) = 周局典集(周局键) + 1
-                周局典集额(周局键) = 周局典集额(周局键) + 单票额
-            Else
-                周局典集(周局键) = 1
-                周局典集额(周局键) = 单票额
-            End If
-            '② 仓日类首位：多持/多截/空持/空截
-            仓日键 = Left$(谕组(X, 位谕of仓日类), 2)
-            If 仓日键 = "" Then 仓日键 = "无"
-            If 仓日典集.Exists(仓日键) Then
-                仓日典集(仓日键) = 仓日典集(仓日键) + 1
-                仓日典集额(仓日键) = 仓日典集额(仓日键) + 单票额
-            Else
-                仓日典集(仓日键) = 1
-                仓日典集额(仓日键) = 单票额
-            End If
-            '②b 分账户仓日类（福/彦）
-            If 福仓数 > 0 Then
-                If 福仓日典集.Exists(仓日键) Then
-                    福仓日典集(仓日键) = 福仓日典集(仓日键) + 1
-                    福仓日典集额(仓日键) = 福仓日典集额(仓日键) + 福票额
+            If 周局键 <> "" Then
+                If 周局典集.Exists(周局键) Then
+                    周局典集(周局键) = 周局典集(周局键) + 1
+                    周局典集额(周局键) = 周局典集额(周局键) + 单票额
                 Else
-                    福仓日典集(仓日键) = 1
-                    福仓日典集额(仓日键) = 福票额
+                    周局典集(周局键) = 1
+                    周局典集额(周局键) = 单票额
+                End If
+                '分账户周层大局票额（一·账户限额用）
+                If 福仓数 > 0 Then
+                    If 福周局典集额.Exists(周局键) Then
+                        福周局典集额(周局键) = 福周局典集额(周局键) + 福票额
+                    Else
+                        福周局典集额(周局键) = 福票额
+                    End If
+                End If
+                If 彦仓数 > 0 Then
+                    If 彦周局典集额.Exists(周局键) Then
+                        彦周局典集额(周局键) = 彦周局典集额(周局键) + 彦票额
+                    Else
+                        彦周局典集额(周局键) = 彦票额
+                    End If
                 End If
             End If
-            If 彦仓数 > 0 Then
-                If 彦仓日典集.Exists(仓日键) Then
-                    彦仓日典集(仓日键) = 彦仓日典集(仓日键) + 1
-                    彦仓日典集额(仓日键) = 彦仓日典集额(仓日键) + 彦票额
+            '② 仓日类首位：多截/多持/空截/空持（空值不计）
+            仓日键 = Left$(谕组(X, 位谕of仓日类), 2)
+            If 仓日键 <> "" Then
+                If 仓日典集.Exists(仓日键) Then
+                    仓日典集(仓日键) = 仓日典集(仓日键) + 1
+                    仓日典集额(仓日键) = 仓日典集额(仓日键) + 单票额
                 Else
-                    彦仓日典集(仓日键) = 1
-                    彦仓日典集额(仓日键) = 彦票额
+                    仓日典集(仓日键) = 1
+                    仓日典集额(仓日键) = 单票额
+                End If
+                '②b 分账户仓日类（福/彦）
+                If 福仓数 > 0 Then
+                    If 福仓日典集.Exists(仓日键) Then
+                        福仓日典集(仓日键) = 福仓日典集(仓日键) + 1
+                        福仓日典集额(仓日键) = 福仓日典集额(仓日键) + 福票额
+                    Else
+                        福仓日典集(仓日键) = 1
+                        福仓日典集额(仓日键) = 福票额
+                    End If
+                End If
+                If 彦仓数 > 0 Then
+                    If 彦仓日典集.Exists(仓日键) Then
+                        彦仓日典集(仓日键) = 彦仓日典集(仓日键) + 1
+                        彦仓日典集额(仓日键) = 彦仓日典集额(仓日键) + 彦票额
+                    Else
+                        彦仓日典集(仓日键) = 1
+                        彦仓日典集额(仓日键) = 彦票额
+                    End If
                 End If
             End If
             '--- 行业统计 ---
@@ -545,48 +549,17 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
                     End If
                 End If
                 行业典集(行业) = 行业额
-                '--- 记录该行业的持仓股票名称 ---
-                If 行业股票典集.Exists(行业) Then
-                    行业股票典集(行业) = 行业股票典集(行业) & "、" & 票代称
-                Else
-                    行业股票典集(行业) = 票代称
+                '--- 记录该行业的持仓股票名称（按仓日类分列） ---
+                If 仓日键 <> "" Then
+                    行业仓日键 = 行业 & "|" & 仓日键
+                    If 行业仓日股票典集.Exists(行业仓日键) Then
+                        行业仓日股票典集(行业仓日键) = 行业仓日股票典集(行业仓日键) & "、" & 票代称
+                    Else
+                        行业仓日股票典集(行业仓日键) = 票代称
+                    End If
                 End If
             Else
                 缺行业名单 = 缺行业名单 & "、" & 票代称
-            End If
-            '--- 板块轮动统计 ---
-            轮动 = Mid$(谕组(X, 位谕of周层势型), 2, 1)
-            If 轮动 <> "" Then
-                If 行业轮动典集.Exists(行业) = False Then
-                    行业轮动典集.Add 行业, 轮动
-                Else
-                    行业轮动典集(行业) = 行业轮动典集(行业) & 轮动
-                End If
-            End If
-            '--- 策略统计 ---
-            月策略周 = 谕组(X, 位谕of周层四域)
-            If 月策略周 <> "" Then
-                If 策略典集.Exists(月策略周) Then
-                    策略典集(月策略周) = 策略典集(月策略周) + 1
-                    策略典集额(月策略周) = 策略典集额(月策略周) + 单票额
-                Else
-                    策略典集(月策略周) = 1
-                    策略典集额(月策略周) = 单票额
-                End If
-            Else
-                '空月策略周归入非策略
-                If 策略典集.Exists("非策略") Then
-                    策略典集("非策略") = 策略典集("非策略") + 1
-                    策略典集额("非策略") = 策略典集额("非策略") + 单票额
-                Else
-                    策略典集("非策略") = 1
-                    策略典集额("非策略") = 单票额
-                End If
-            End If
-            '--- 月策略日统计（旧框架已废弃，不再统计）---
-            If VBA.IsNumeric(谕组(X, 位谕of月策分命)) Then
-                总命分 = 总命分 + CDbl(谕组(X, 位谕of月策分命))
-                命分票数 = 命分票数 + 1
             End If
             '--- 仓位分布：暂存单票额，循环结束后按最终总持仓额集中度分组 ---
             单票额典集(X) = 单票额
@@ -607,32 +580,45 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
             Next
             '--- 仓限倍超限 ---
             If InStr(谕组(X, 位谕of仓位比), "倍") > 0 Then
-                仓周违规 = 仓周违规 & "[仓限]" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of仓位比) & "(超限)" & vbCrLf
+                仓周违规 = 仓周违规 & "[仓限]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of仓位比) & vbCrLf
             End If
             '--- 策略合规（新框架：仓日类 + 周层大局）---
-            '仓位比数值（实际持有 ÷ 该股仓位上限；"仓限禁旨/仓限为0"等非数值记0）
-            仓值 = 0
-            If VBA.IsNumeric(谕组(X, 位谕of仓位比)) Then 仓值 = CDbl(谕组(X, 位谕of仓位比))
             '① 多截（两线之下，铁律）却持仓 → 违规
             If Left$(谕组(X, 位谕of仓日类), 2) = "多截" And 谕组(X, 位谕of仓持数) > 0 Then
-                策略违规 = 策略违规 & "[铁律]多截持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of仓日类) & vbCrLf
+                策略违规 = 策略违规 & "[多截]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of仓日类) & vbCrLf
             End If
             '② 空持（空头持有，仅做多）却持仓 → 违规
             If Left$(谕组(X, 位谕of仓日类), 2) = "空持" And 谕组(X, 位谕of仓持数) > 0 Then
-                策略违规 = 策略违规 & "[仅做多]空持持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of仓日类) & vbCrLf
+                策略违规 = 策略违规 & "[空持]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of仓日类) & vbCrLf
             End If
-            '③ 周层大局=Z勿（z禁/y弃 任一）却重仓（仓位比≥0.5）→ 违规（X减 逐步清仓不在此列）
-            If Left$(谕组(X, 位谕of周层大局), 1) = "Z" Then
-                If 仓值 >= 0.5 Then
-                    策略违规 = 策略违规 & "[Z勿重仓]:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层大局) & " 仓" & 仓值 & vbCrLf
-                End If
+            '③ 周层大局风险甄别（Z勿z禁/Z勿y弃/X减C虎/X减C肋 却持仓 → 逐项列出，不设仓位比阈值）
+            '   注：X减 细分为 X减C虎/X减C肋（大写C），与日层大局的 x虎/x肋 区分
+            '   注20261220：改用 Like 前缀匹配——"Z勿z禁"是4字符，此前误写 Left$(…,3) 永远匹配不上，Z勿两类报警全部漏报
+            If 谕组(X, 位谕of仓持数) > 0 Then
+                Select Case True
+                    Case 谕组(X, 位谕of周层大局) Like "Z勿z禁*"
+                        策略违规 = 策略违规 & "[Z勿z禁]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层大局) & vbCrLf
+                    Case 谕组(X, 位谕of周层大局) Like "Z勿y弃*"
+                        策略违规 = 策略违规 & "[Z勿y弃]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层大局) & vbCrLf
+                    Case 谕组(X, 位谕of周层大局) Like "X减C虎*", 谕组(X, 位谕of周层大局) Like "X减x虎*"
+                        策略违规 = 策略违规 & "[X减C虎]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层大局) & vbCrLf
+                    Case 谕组(X, 位谕of周层大局) Like "X减C肋*", 谕组(X, 位谕of周层大局) Like "X减x肋*"
+                        策略违规 = 策略违规 & "[X减C肋]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层大局) & vbCrLf
+                End Select
             End If
         End If
     Next X
-    '--- 仓位分布：按单票额绝对值分档(千元) ---
+    '--- 资金Name为0时回退：总资≈仓额+现金（按当日今收实时估值，旧格式导入无资金汇总） ---
+    If 福总资 = 0 Then 福总资 = 福仓额 + 福现金
+    If 彦总资 = 0 Then 彦总资 = 彦仓额 + 彦现金
+    '--- 仓位分布：按单票额绝对值分档(千元) + 单票超限(>10%) ---
     Dim 仓X As Variant, 仓额 As Double
     For Each 仓X In 单票额典集.Keys
         仓额 = 单票额典集(仓X)
+        '--- 单票超限：单票额占组合总持仓额>10%（总持仓额此时已是终值）---
+        If 仓额 / IIf(总持仓额 > 0, 总持仓额, 1) > 0.1 Then
+            单票超限 = 单票超限 & "[单票]" & 谕组(仓X, 位qt代称) & "(" & Format(仓额 / IIf(总持仓额 > 0, 总持仓额, 1), "0%") & ">10%)" & vbCrLf
+        End If
         Select Case 仓额
             Case Is < 1: 仓1千下 = 仓1千下 + 1: 仓1千下额 = 仓1千下额 + 仓额
             Case Is < 3: 仓1_3千 = 仓1_3千 + 1: 仓1_3千额 = 仓1_3千额 + 仓额
@@ -789,119 +775,133 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
 '========================================================================================
 '输出：大盘仓位限制
 '========================================================================================
-    Dim 指正分 As Integer, 指负分 As Integer
-    Dim 指CIDL As Variant, 指月基 As String, 促动 As String
-    指正分 = 0: 指负分 = 0
-    '--- 评分：3个宽基指数月策带日促动方向 ---
-    For Each 指CIDL In Array("sh000001", "sz399006", "sh000688")
-        If 典指位.Exists(指CIDL) Then
-            指月基 = 谕组(典指位(指CIDL), 位谕of月策带日)
-            If Len(指月基) >= 4 Then
-                促动 = Mid$(指月基, 4, 1)
-                If 促动 = "▲" Or 促动 = "↗" Then 指正分 = 指正分 + 1
-                If 促动 = "↘" Or 促动 = "▽" Then 指负分 = 指负分 + 1
-            End If
-        End If
-    Next
     Dim 大盘判断 As String, 总上限 As Double
-    Dim 总分 As Integer: 总分 = 指正分 - 指负分
-    '--- 月基分日评分（补充维度） ---
-    Dim 冲高分 As Integer: 冲高分 = 0
-    Dim 冲低分 As Integer: 冲低分 = 0
-    Dim 冲分1 As String, 冲分2 As String, 冲分3 As String
-    Dim 指冲 As Variant
-    冲分1 = "": 冲分2 = "": 冲分3 = ""
-    指序号 = 0
-    For Each 指CIDL In Array("sh000001", "sz399006", "sh000688")
-        指序号 = 指序号 + 1
-        If 典指位.Exists(指CIDL) Then
-            指冲 = 谕组(典指位(指CIDL), 位谕of日策分P2)
-            If 指冲 <> "" Then
-                If 指序号 = 1 Then 冲分1 = CStr(指冲)
-                If 指序号 = 2 Then 冲分2 = CStr(指冲)
-                If 指序号 = 3 Then 冲分3 = CStr(指冲)
-                If Val(Mid$(指冲, 3)) >= 50 Then 冲高分 = 冲高分 + 1 Else 冲低分 = 冲低分 + 1
-            End If
-        End If
-    Next
-    Dim 总分2 As Integer: 总分2 = 总分 + (冲高分 - 冲低分)
-    Select Case 总分2
-        Case Is >= 4: 大盘判断 = "强好": 总上限 = 1
-        Case 2, 3: 大盘判断 = "向好": 总上限 = 0.85
-        Case 0, 1: 大盘判断 = "偏多": 总上限 = 0.66
-        Case -1: 大盘判断 = "中性": 总上限 = 0.5
-        Case -2, -3: 大盘判断 = "偏空": 总上限 = 0.33
-        Case Is <= -4: 大盘判断 = "向差": 总上限 = 0.33
-    End Select
+    '--- 大盘仓位限制：上证指数仓日类单一判定（多持100%/空截75%/多截50%/空持25%）---
+    Dim 指仓日类 As String
+    大盘判断 = "无数据": 总上限 = 0.5
+    If 典指位.Exists("sh000001") Then
+        指仓日类 = Left$(谕组(典指位("sh000001"), 位谕of仓日类), 2)
+        Select Case 指仓日类
+            Case "多持": 大盘判断 = "多持": 总上限 = 1
+            Case "空截": 大盘判断 = "空截": 总上限 = 0.75
+            Case "多截": 大盘判断 = "多截": 总上限 = 0.5
+            Case "空持": 大盘判断 = "空持": 总上限 = 0.25
+        End Select
+    End If
     '--- 输出计算步骤到Immediate和Sheet ---
-    Debug.Print "【大盘评分】上证=" & 促动1 & "(" & 冲分1 & ") 创业板=" & 促动2 & "(" & 冲分2 & ") 科创=" & 促动3 & "(" & 冲分3 & ")"
-    Debug.Print "【大盘评分】促动分=" & 总分 & " 日冲分=" & (冲高分 - 冲低分) & " 总分=" & 总分2 & " => " & 大盘判断 & " 上限=" & Format(总上限, "0%")
+    Debug.Print "【大盘仓位】上证仓日类=" & 指仓日类 & " => " & 大盘判断 & " 上限=" & Format(总上限, "0%")
     Dim 大盘评分明细 As String
-    大盘评分明细 = "促动" & 促动1 & "/" & 促动2 & "/" & 促动3 & " 日冲" & 冲分1 & "/" & 冲分2 & "/" & 冲分3
-    大盘评分明细 = 大盘评分明细 & " => 总分" & 总分2 & " " & 大盘判断 & " 上限" & Format(总上限, "0%")
+    大盘评分明细 = "上证仓日类" & IIf(指仓日类 = "", "无", 指仓日类) & " => " & 大盘判断 & " 上限" & Format(总上限, "0%")
     Dim 仓位始 As Integer: 仓位始 = 末行 + 1
     末行 = 末行 + 1
     WSTO.Cells(末行, 8).Value = 大盘评分明细
     WSTO.Cells(末行, 8).Font.Size = 9
     WSTO.Cells(末行, 8).Font.Color = 常色三灰
-    WSTO.Range(WSTO.Cells(末行, 8), WSTO.Cells(末行, 14)).Merge
     '--- 更新概览行18：大盘仓位限制 ---
     WSTO.Cells(末行, 1).Value = "大盘仓位限制"
     WSTO.Cells(末行, 3).Value = Format(总上限, "0%")
     WSTO.Cells(末行, 5).Value = Format(总上限, "0%")
     WSTO.Cells(末行, 7).Value = Format(总上限, "0%")
-    '福账户（按仓日类四类拆分）
-    Dim 福上限 As Double: 福上限 = 福总资 * 总上限
+    '类：仓日类 + 类：周层大局（两账户按同一类别同行：福=2/3列，彦=4/5列，合计=6/7列）
     Dim 仓日四类 As Variant: 仓日四类 = Array("多截", "多持", "空截", "空持")
+    周局表 = Array("H持A正", "H持Ae根", "H持Cv破", "P试", "Q观", "X减", "Z勿y弃", "Z勿z禁")
     Dim 仓日类 As Variant
+    Dim 类福额 As Double, 类彦额 As Double
+    Dim 类底色 As Long
     末行 = 末行 + 1
-    WSTO.Cells(末行, 1).Value = "福账户限额"
-    WSTO.Cells(末行, 2).Value = "≤" & Format(总上限, "0%") & "," & Round(福上限, 1)
-    WSTO.Cells(末行, 3).Value = Round(福仓额, 1) & "(" & IIf(福仓额 <= 福上限, "达标", "超额") & ")"
-    WSTO.Cells(末行, 3).NumberFormatLocal = "#,##0.0"
-    WSTO.Cells(末行, 7).Value = IIf(福仓额 <= 福上限, "达标", "超额")
-    WSTO.Cells(末行, 7).Font.Color = IIf(福仓额 <= 福上限, 常色主黑, 常色主红)
+    WSTO.Cells(末行, 1).Value = "类：仓日类"
     WSTO.Rows(末行).Font.Bold = True
+    WSTO.Range(WSTO.Cells(末行, 1), WSTO.Cells(末行, 7)).Interior.Color = RGB(240, 240, 240)  '子表头灰底
     For Each 仓日类 In 仓日四类
         末行 = 末行 + 1
         WSTO.Cells(末行, 1).Value = "  ├─" & 仓日类
-        If 福仓日典集.Exists(CStr(仓日类)) Then
-            WSTO.Cells(末行, 3).Value = Round(福仓日典集额(CStr(仓日类)), 1)
-            WSTO.Cells(末行, 7).Value = 福仓日典集(CStr(仓日类)) & "只"
-        Else
-            WSTO.Cells(末行, 3).Value = 0
-            WSTO.Cells(末行, 7).Value = "0只"
-        End If
+        '--- 分类别底色（按操作规则状态机：多持=绿·唯一获利区/空截=黄·持有不退出不可新介入/空持=红·必须退出/多截=红·终生铁律两线之下）---
+        Select Case 仓日类
+            Case "多持": 类底色 = RGB(226, 239, 218)
+            Case "空截": 类底色 = RGB(226, 239, 218)
+            Case "空持": 类底色 = RGB(255, 199, 199)
+            Case "多截": 类底色 = RGB(255, 199, 199)
+        End Select
+        WSTO.Range(WSTO.Cells(末行, 1), WSTO.Cells(末行, 7)).Interior.Color = 类底色
+        If 福仓日典集额.Exists(CStr(仓日类)) Then 类福额 = 福仓日典集额(CStr(仓日类)) Else 类福额 = 0
+        If 彦仓日典集额.Exists(CStr(仓日类)) Then 类彦额 = 彦仓日典集额(CStr(仓日类)) Else 类彦额 = 0
+        WSTO.Cells(末行, 2).Value = Format(类福额 / IIf(福仓额 > 0, 福仓额, 1), "0%")
+        WSTO.Cells(末行, 3).Value = Round(类福额, 1)
+        WSTO.Cells(末行, 4).Value = Format(类彦额 / IIf(彦仓额 > 0, 彦仓额, 1), "0%")
+        WSTO.Cells(末行, 5).Value = Round(类彦额, 1)
+        WSTO.Cells(末行, 6).Value = Format((类福额 + 类彦额) / IIf(总持仓额 > 0, 总持仓额, 1), "0%")
+        WSTO.Cells(末行, 7).Value = Round(类福额 + 类彦额, 1)
         WSTO.Cells(末行, 3).NumberFormatLocal = "#,##0.0"
-    Next
-    '彦账户（按仓日类四类拆分）
-    Dim 彦上限 As Double: 彦上限 = 彦总资 * 总上限
-    末行 = 末行 + 1
-    WSTO.Cells(末行, 1).Value = "彦账户限额"
-    WSTO.Cells(末行, 4).Value = "≤" & Format(总上限, "0%") & "," & Round(彦上限, 1)
-    WSTO.Cells(末行, 5).Value = Round(彦仓额, 1) & "(" & IIf(彦仓额 <= 彦上限, "达标", "超额") & ")"
-    WSTO.Cells(末行, 5).NumberFormatLocal = "#,##0.0"
-    WSTO.Cells(末行, 7).Value = IIf(彦仓额 <= 彦上限, "达标", "超额")
-    WSTO.Cells(末行, 7).Font.Color = IIf(彦仓额 <= 彦上限, 常色主黑, 常色主红)
-    WSTO.Rows(末行).Font.Bold = True
-    For Each 仓日类 In 仓日四类
-        末行 = 末行 + 1
-        WSTO.Cells(末行, 1).Value = "  ├─" & 仓日类
-        If 彦仓日典集.Exists(CStr(仓日类)) Then
-            WSTO.Cells(末行, 5).Value = Round(彦仓日典集额(CStr(仓日类)), 1)
-            WSTO.Cells(末行, 7).Value = 彦仓日典集(CStr(仓日类)) & "只"
-        Else
-            WSTO.Cells(末行, 5).Value = 0
-            WSTO.Cells(末行, 7).Value = "0只"
-        End If
         WSTO.Cells(末行, 5).NumberFormatLocal = "#,##0.0"
+        WSTO.Cells(末行, 7).NumberFormatLocal = "#,##0.0"
     Next
-    '--- 右对齐 ---
+    末行 = 末行 + 1
+    WSTO.Cells(末行, 1).Value = "类：周层大局"
+    WSTO.Rows(末行).Font.Bold = True
+    WSTO.Range(WSTO.Cells(末行, 1), WSTO.Cells(末行, 7)).Interior.Color = RGB(240, 240, 240)  '子表头灰底
+    For Each 周局 In 周局表
+        末行 = 末行 + 1
+        WSTO.Cells(末行, 1).Value = "  ├─" & 周局
+        '--- 分类别底色（按操作规则档位：H持=绿·重仓区(A正沃土正深绿)/P试=黄·小仓试探/Q观=灰·只关注不介入/X减=橙·逐步清仓/Z勿=红·勿介入(z禁深红)）---
+        Select Case True
+            Case 周局 = "H持A正": 类底色 = RGB(198, 239, 206)
+            Case 周局 = "H持Ae根": 类底色 = RGB(198, 239, 206)
+            Case 周局 Like "H持*": 类底色 = RGB(200, 210, 200)
+            Case 周局 = "P试": 类底色 = RGB(200, 235, 200)
+            Case 周局 = "Q观": 类底色 = RGB(255, 242, 204)
+            Case 周局 = "X减": 类底色 = RGB(160, 170, 160)
+            Case 周局 = "Z勿y弃": 类底色 = RGB(255, 199, 199)
+            Case 周局 = "Z勿z禁": 类底色 = RGB(255, 199, 199)
+        End Select
+        WSTO.Range(WSTO.Cells(末行, 1), WSTO.Cells(末行, 7)).Interior.Color = 类底色
+        If 福周局典集额.Exists(周局) Then 类福额 = 福周局典集额(周局) Else 类福额 = 0
+        If 彦周局典集额.Exists(周局) Then 类彦额 = 彦周局典集额(周局) Else 类彦额 = 0
+        WSTO.Cells(末行, 2).Value = Format(类福额 / IIf(福仓额 > 0, 福仓额, 1), "0%")
+        WSTO.Cells(末行, 3).Value = Round(类福额, 1)
+        WSTO.Cells(末行, 4).Value = Format(类彦额 / IIf(彦仓额 > 0, 彦仓额, 1), "0%")
+        WSTO.Cells(末行, 5).Value = Round(类彦额, 1)
+        WSTO.Cells(末行, 6).Value = Format((类福额 + 类彦额) / IIf(总持仓额 > 0, 总持仓额, 1), "0%")
+        WSTO.Cells(末行, 7).Value = Round(类福额 + 类彦额, 1)
+        WSTO.Cells(末行, 3).NumberFormatLocal = "#,##0.0"
+        WSTO.Cells(末行, 5).NumberFormatLocal = "#,##0.0"
+        WSTO.Cells(末行, 7).NumberFormatLocal = "#,##0.0"
+    Next
+    '--- 右对齐（第8列大盘明细除外，保持左对齐） ---
     With WSTO
         For X = 仓位始 To 末行
             .Rows(X).HorizontalAlignment = xlRight
             .Cells(X, 1).HorizontalAlignment = xlLeft
+            .Cells(X, 8).HorizontalAlignment = xlLeft
         Next
+    End With
+    '--- 概览表体细边框（表头行4至类：周层大局末行，与行业分布同款浅灰细线）---
+    '    顶边不刷，保留节标题行3下方的中粗靛蓝分隔线
+    With WSTO.Range(WSTO.Cells(4, 1), WSTO.Cells(末行, 7))
+        With .Borders(xlInsideVertical)
+            .LineStyle = xlContinuous
+            .Weight = xlThin
+            .ColorIndex = 15  '灰
+        End With
+        With .Borders(xlInsideHorizontal)
+            .LineStyle = xlContinuous
+            .Weight = xlThin
+            .ColorIndex = 15  '灰
+        End With
+        With .Borders(xlEdgeLeft)
+            .LineStyle = xlContinuous
+            .Weight = xlThin
+            .ColorIndex = 15  '灰
+        End With
+        With .Borders(xlEdgeRight)
+            .LineStyle = xlContinuous
+            .Weight = xlThin
+            .ColorIndex = 15  '灰
+        End With
+        With .Borders(xlEdgeBottom)
+            .LineStyle = xlContinuous
+            .Weight = xlThin
+            .ColorIndex = 15  '灰
+        End With
     End With
 '========================================================================================
 '输出：二、行业分布
@@ -913,7 +913,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 1).Font.Size = 14
     WSTO.Cells(末行, 1).HorizontalAlignment = xlRight
     '--- 各节标题行(行32)下边框 ---
-    With WSTO.Range(WSTO.Cells(末行, 1), WSTO.Cells(末行, 18)).Borders(xlEdgeBottom)
+    With WSTO.Range(WSTO.Cells(末行, 1), WSTO.Cells(末行, 23)).Borders(xlEdgeBottom)
         .LineStyle = xlContinuous
         .Weight = xlMedium
         .Color = 常色五靛
@@ -925,18 +925,23 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 4).Value = "行业限额"
     WSTO.Cells(末行, 5).Value = "对标指数"
     WSTO.Cells(末行, 6).Value = "对标CIDL"
-    WSTO.Cells(末行, 7).Value = "月策略周"
-    WSTO.Cells(末行, 8).Value = "月策分命"
-    WSTO.Cells(末行, 9).Value = "月策分周"
-    WSTO.Cells(末行, 10).Value = "仓操作"
-    WSTO.Cells(末行, 15).Value = "主升数"
-    WSTO.Cells(末行, 16).Value = "弱势数"
-    WSTO.Cells(末行, 17).Value = "轮动状态"
-    WSTO.Cells(末行, 18).Value = "建议仓位"
+    WSTO.Cells(末行, 7).Value = "轮动状态"
+    WSTO.Cells(末行, 8).Value = "建议仓位"
+    WSTO.Cells(末行, 9).Value = "周层大局"
+    WSTO.Cells(末行, 10).Value = "周日联动"
+    WSTO.Cells(末行, 11).Value = "仓日类"
+    WSTO.Cells(末行, 12).Value = "仓：多持"
+    WSTO.Range(WSTO.Cells(末行, 12), WSTO.Cells(末行, 14)).Merge
+    WSTO.Cells(末行, 15).Value = "仓：多截"
+    WSTO.Range(WSTO.Cells(末行, 15), WSTO.Cells(末行, 17)).Merge
+    WSTO.Cells(末行, 18).Value = "仓：空截"
+    WSTO.Range(WSTO.Cells(末行, 18), WSTO.Cells(末行, 20)).Merge
+    WSTO.Cells(末行, 21).Value = "仓：空持"
+    WSTO.Range(WSTO.Cells(末行, 21), WSTO.Cells(末行, 23)).Merge
     With WSTO.Rows(末行).Font: .Bold = True: End With
     With WSTO.Rows(末行).Interior: .Color = 常色九灰: End With
     '--- 行业分布表头灰底 ---
-    With WSTO.Range(WSTO.Cells(末行, 1), WSTO.Cells(末行, 18)).Interior
+    With WSTO.Range(WSTO.Cells(末行, 1), WSTO.Cells(末行, 23)).Interior
         .Color = 常色八灰
     End With
     末行 = 末行 + 1
@@ -950,66 +955,56 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
         WSTO.Cells(末行, 3).HorizontalAlignment = xlRight
         '--- 行业限额 ---
         If 行业额 / IIf(总持仓额 > 0, 总持仓额, 1) > 0.3 Then
-            WSTO.Cells(末行, 4).Value = "X超限"
+            WSTO.Cells(末行, 4).Value = "●超限"
             WSTO.Cells(末行, 4).Font.Color = 常色主红
             超限名单 = 超限名单 & "[行业]" & 行业 & "(" & Format(行业额 / IIf(总持仓额 > 0, 总持仓额, 1), "0%") & ">30%)" & vbCrLf
         Else
-            WSTO.Cells(末行, 4).Value = "未超"
+            WSTO.Cells(末行, 4).Value = "●未超"
             WSTO.Cells(末行, 4).Font.Color = 常色主绿
         End If
-        '--- 对标指数 + 月基数据 ---
+        '--- 对标指数 + 周层大局衍生 ---
         If 行业指数典集.Exists(行业) Then
             指数信息 = 行业指数典集(行业)
             WSTO.Cells(末行, 5).Value = 指数信息(0)  '对标指数名称
             WSTO.Cells(末行, 6).Value = 指数信息(1)  '对标CIDL
-            '--- 从谕组读取该标的的月基数据 ---
+            '--- 从谕组读取对标指数的 周层大局/周日联动/仓日类 + 轮动判定（按周层大局） ---
             If 典指位.Exists(指数信息(1)) Then
                 行号指 = 典指位(指数信息(1))
-                WSTO.Cells(末行, 9).Value = 谕组(行号指, 位谕of月策带日)
+                WSTO.Cells(末行, 9).Value = 谕组(行号指, 位谕of周层大局)
+                WSTO.Cells(末行, 10).Value = 谕组(行号指, 位谕of周层联动)
+                WSTO.Cells(末行, 11).Value = 谕组(行号指, 位谕of仓日类)
+                Select Case Left$(谕组(行号指, 位谕of周层大局), 1)
+                    Case "H": WSTO.Cells(末行, 7).Value = "主升": WSTO.Cells(末行, 8).Value = "40-50%"
+                    Case "P": WSTO.Cells(末行, 7).Value = "轮动候选": WSTO.Cells(末行, 8).Value = "20-30%"
+                    Case "Q": WSTO.Cells(末行, 7).Value = "震荡": WSTO.Cells(末行, 8).Value = "10-20%"
+                    Case "X": WSTO.Cells(末行, 7).Value = "减仓": WSTO.Cells(末行, 8).Value = "5-10%"
+                    Case "Z": WSTO.Cells(末行, 7).Value = "回避": WSTO.Cells(末行, 8).Value = "0-5%"
+                End Select
             End If
         Else
             WSTO.Cells(末行, 5).Value = "—"
         End If
-        '--- 持仓股票列表 ---
-        If 行业股票典集.Exists(行业) Then
-            WSTO.Cells(末行, 10).Value = 行业股票典集(行业)
-            WSTO.Range(WSTO.Cells(末行, 10), WSTO.Cells(末行, 14)).Merge
-        End If
-        '--- 轮动状态 ---
-        If 行业轮动典集.Exists(行业) Then
-            Dim 轮动串 As String: 轮动串 = 行业轮动典集(行业)
-            Dim 主升数 As Long: 主升数 = 0
-            Dim 弱势数 As Long: 弱势数 = 0
-            Dim c As Long
-            For c = 1 To Len(轮动串)
-                Dim ch As String: ch = Mid$(轮动串, c, 1)
-                If ch = "金" Or ch = "银" Then 主升数 = 主升数 + 1
-                If ch = "屎" Or ch = "尿" Then 弱势数 = 弱势数 + 1
-            Next
-            WSTO.Cells(末行, 15).Value = 主升数
-            WSTO.Cells(末行, 16).Value = 弱势数
-            If 主升数 > 弱势数 And 主升数 >= 2 Then
-                WSTO.Cells(末行, 17).Value = "主升"
-                WSTO.Cells(末行, 18).Value = "40-50%"
-            ElseIf 主升数 > 0 And 主升数 >= 弱势数 Then
-                WSTO.Cells(末行, 17).Value = "轮动候选"
-                WSTO.Cells(末行, 18).Value = "20-30%"
-            ElseIf 主升数 = 0 And 弱势数 = 0 Then
-                WSTO.Cells(末行, 17).Value = "震荡"
-                WSTO.Cells(末行, 18).Value = "10-20%"
-            Else
-                WSTO.Cells(末行, 17).Value = "回避"
-                WSTO.Cells(末行, 18).Value = "0-5%"
-            End If
-        End If
+        '--- 持仓股票列表（按仓日类四组，各合并三列） ---
+        If 行业仓日股票典集.Exists(行业 & "|多持") Then WSTO.Cells(末行, 12).Value = 行业仓日股票典集(行业 & "|多持")
+        WSTO.Range(WSTO.Cells(末行, 12), WSTO.Cells(末行, 14)).Merge
+        If 行业仓日股票典集.Exists(行业 & "|多截") Then WSTO.Cells(末行, 15).Value = 行业仓日股票典集(行业 & "|多截")
+        WSTO.Range(WSTO.Cells(末行, 15), WSTO.Cells(末行, 17)).Merge
+        If 行业仓日股票典集.Exists(行业 & "|空截") Then WSTO.Cells(末行, 18).Value = 行业仓日股票典集(行业 & "|空截")
+        WSTO.Range(WSTO.Cells(末行, 18), WSTO.Cells(末行, 20)).Merge
+        If 行业仓日股票典集.Exists(行业 & "|空持") Then WSTO.Cells(末行, 21).Value = 行业仓日股票典集(行业 & "|空持")
+        WSTO.Range(WSTO.Cells(末行, 21), WSTO.Cells(末行, 23)).Merge
+        '--- 对标/轮动/周层七列统一底色（暖米色，与仓列浅蓝区分）---
+        WSTO.Range(WSTO.Cells(末行, 5), WSTO.Cells(末行, 11)).Interior.Color = RGB(255, 248, 225)
+        '--- 仓：四组统一底色 ---
+        WSTO.Range(WSTO.Cells(末行, 12), WSTO.Cells(末行, 23)).Interior.Color = RGB(242, 248, 255)
         末行 = 末行 + 1
     Next
-    '--- 行业分布数据行浅灰间隔 ---
+    '--- 行业分布数据行浅蓝间隔（仅前四列：行业/持额/占比/限额；5-11列已统一暖米色）---
     Dim 末行整 As Integer
     末行整 = WSTO.UsedRange.Rows.Count
     For X = 行业始 To 末行整
         If X Mod 2 = 0 Then
-            With WSTO.Range(WSTO.Cells(X, 1), WSTO.Cells(X, 14)).Interior
+            With WSTO.Range(WSTO.Cells(X, 1), WSTO.Cells(X, 4)).Interior
                 .Color = RGB(242, 248, 255)
             End With
         End If
@@ -1024,99 +1019,145 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
         WSTO.Cells(末行, 2).HorizontalAlignment = xlRight
         WSTO.Cells(末行, 3).Value = Format((总持仓额 - 行业合计) / IIf(总持仓额 > 0, 总持仓额, 1), "0%")
         WSTO.Cells(末行, 3).HorizontalAlignment = xlRight
-        WSTO.Cells(末行, 4).Value = "未超"
+        WSTO.Cells(末行, 4).Value = "●未超"
+        WSTO.Cells(末行, 4).Font.Color = 常色主绿
         WSTO.Cells(末行, 5).Value = "—"
-        WSTO.Cells(末行, 10).Value = Mid$(缺行业名单, 2)  '去掉开头的"、"
-        WSTO.Range(WSTO.Cells(末行, 10), WSTO.Cells(末行, 14)).Merge
+        WSTO.Cells(末行, 12).Value = Mid$(缺行业名单, 2)  '去掉开头的"、"
         WSTO.Cells(末行, 1).Font.Color = 常色三灰
         末行 = 末行 + 1
     End If
+    '--- 行业分布表格边框（仅表格区域，不刷全表） ---
+    With WSTO.Range(WSTO.Cells(行业始 + 1, 1), WSTO.Cells(末行 - 1, 23)).Borders
+        .LineStyle = xlContinuous
+        .Weight = xlThin
+        .ColorIndex = 15  '灰
+    End With
     WSTO.Rows(行业始).RowHeight = 20  '行业表头行高
 '========================================================================================
-'输出：三、策略分布
+'输出：三、风控检查
 '========================================================================================
     末行 = 末行 + 1
-    WSTO.Cells(末行, 1).Value = "三、策略分布"
+    WSTO.Cells(末行, 1).Value = "三、风控检查"
     WSTO.Cells(末行, 1).Font.Bold = True
     WSTO.Cells(末行, 1).Font.Size = 14
     末行 = 末行 + 1
-    '--- 【新主分类①】周层大局首位 ---
-    WSTO.Cells(末行, 1).Value = "【周层大局】"
-    WSTO.Cells(末行, 2).Value = "票数"
-    WSTO.Cells(末行, 3).Value = "票额"
-    WSTO.Cells(末行, 4).Value = "票额占比"
-    With WSTO.Rows(末行).Font: .Bold = True: End With
-    With WSTO.Rows(末行).Interior: .Color = 常色九灰: End With
-    末行 = 末行 + 1
-    周局表 = Array("H持", "P试", "Q观", "Z勿·禁", "Z勿·弃", "X减", "Z勿·其他", "无")
-    For Each 周局 In 周局表
-        If 周局典集.Exists(周局) Then
-            周局数 = 周局典集(周局): 周局额 = 周局典集额(周局)
-        Else
-            周局数 = 0: 周局额 = 0
-        End If
-        WSTO.Cells(末行, 1).Value = 周局
-        WSTO.Cells(末行, 2).Value = 周局数
-        WSTO.Cells(末行, 2).HorizontalAlignment = xlRight
-        WSTO.Cells(末行, 3).Value = Round(周局额, 1)
-        WSTO.Cells(末行, 3).NumberFormatLocal = "#,##0.0"
-        WSTO.Cells(末行, 3).HorizontalAlignment = xlRight
-        WSTO.Cells(末行, 4).Value = Format(周局额 / IIf(总持仓额 > 0, 总持仓额, 1), "0%")
-        WSTO.Cells(末行, 4).HorizontalAlignment = xlRight
+    '--- 行业集中度 ---
+    If Len(超限名单) > 0 Then
+        WSTO.Cells(末行, 1).Value = "●行业超限"
+        WSTO.Cells(末行, 1).Font.Color = 常色主红
+        Dim 超限行 As Variant
+        超限行 = Split(超限名单, vbCrLf)
+        For i = 0 To UBound(超限行)
+            If 超限行(i) <> "" Then
+                WSTO.Cells(末行 + 1 + i, 2).Value = 超限行(i)
+            End If
+        Next
+        末行 = 末行 + UBound(超限行) + 1
+    Else
+        WSTO.Cells(末行, 1).Value = "●行业集中度"
+        WSTO.Cells(末行, 1).Font.Color = 常色主绿
+        WSTO.Cells(末行, 2).Value = "所有行业均未超限(上限30%)"
         末行 = 末行 + 1
-    Next
-    '--- 【新主分类②】仓日类首位 ---
-    末行 = 末行 + 1
-    WSTO.Cells(末行, 1).Value = "【仓日类】"
-    WSTO.Cells(末行, 2).Value = "票数"
-    WSTO.Cells(末行, 3).Value = "票额"
-    WSTO.Cells(末行, 4).Value = "票额占比"
-    With WSTO.Rows(末行).Font: .Bold = True: End With
-    With WSTO.Rows(末行).Interior: .Color = 常色九灰: End With
-    末行 = 末行 + 1
-    仓日表 = Array("多持", "多截", "空持", "空截", "无")
-    For Each 仓日 In 仓日表
-        If 仓日典集.Exists(仓日) Then
-            仓日数 = 仓日典集(仓日): 仓日额 = 仓日典集额(仓日)
-        Else
-            仓日数 = 0: 仓日额 = 0
-        End If
-        WSTO.Cells(末行, 1).Value = 仓日
-        WSTO.Cells(末行, 2).Value = 仓日数
-        WSTO.Cells(末行, 2).HorizontalAlignment = xlRight
-        WSTO.Cells(末行, 3).Value = Round(仓日额, 1)
-        WSTO.Cells(末行, 3).NumberFormatLocal = "#,##0.0"
-        WSTO.Cells(末行, 3).HorizontalAlignment = xlRight
-        WSTO.Cells(末行, 4).Value = Format(仓日额 / IIf(总持仓额 > 0, 总持仓额, 1), "0%")
-        WSTO.Cells(末行, 4).HorizontalAlignment = xlRight
+    End If
+    '--- 单票超限 ---
+    If Len(单票超限) > 0 Then
+        WSTO.Cells(末行, 1).Value = "●单票超限"
+        WSTO.Cells(末行, 1).Font.Color = 常色主红
+        Dim 单票行 As Variant
+        单票行 = Split(单票超限, vbCrLf)
+        For i = 0 To UBound(单票行)
+            If 单票行(i) <> "" Then
+                WSTO.Cells(末行 + 1 + i, 2).Value = 单票行(i)
+            End If
+        Next
+        末行 = 末行 + UBound(单票行) + 1
+    Else
+        WSTO.Cells(末行, 1).Value = "●单票仓位"
+        WSTO.Cells(末行, 1).Font.Color = 常色主绿
+        WSTO.Cells(末行, 2).Value = "所有单票占组合≤10%"
         末行 = 末行 + 1
-    Next
-    '--- 【旧·参考】月策略周（周层四域）---
-    末行 = 末行 + 1
-    WSTO.Cells(末行, 1).Value = "【旧·参考】月策略周"
-    WSTO.Cells(末行, 2).Value = "票数"
-    WSTO.Cells(末行, 3).Value = "票额"
-    WSTO.Cells(末行, 4).Value = "票额占比"
-    With WSTO.Rows(末行).Font: .Bold = True: End With
-    With WSTO.Rows(末行).Interior: .Color = 常色九灰: End With
-    末行 = 末行 + 1
-    策表 = Array("多长", "多被", "空长", "空看", "非策略")
-    For Each 策 In 策表
-        If 策略典集.Exists(策) Then
-            策数 = 策略典集(策): 策额 = 策略典集额(策)
-        Else
-            策数 = 0: 策额 = 0
-        End If
-        WSTO.Cells(末行, 1).Value = 策
-        WSTO.Cells(末行, 2).Value = 策数
-        WSTO.Cells(末行, 2).HorizontalAlignment = xlRight
-        WSTO.Cells(末行, 3).Value = Round(策额, 1)
-        WSTO.Cells(末行, 3).NumberFormatLocal = "#,##0.0"
-        WSTO.Cells(末行, 3).HorizontalAlignment = xlRight
-        WSTO.Cells(末行, 4).Value = Format(策额 / IIf(总持仓额 > 0, 总持仓额, 1), "0%")
-        WSTO.Cells(末行, 4).HorizontalAlignment = xlRight
+    End If
+    '--- 仓限倍超限 ---
+    If Len(仓周违规) > 0 Then
+        WSTO.Cells(末行, 1).Value = "●仓限倍超限"
+        WSTO.Cells(末行, 1).Font.Color = 常色主红
+        Dim 仓周行 As Variant
+        仓周行 = Split(仓周违规, vbCrLf)
         末行 = 末行 + 1
-    Next
+        WSTO.Cells(末行, 1).Value = "类别"
+        WSTO.Cells(末行, 2).Value = "名称"
+        WSTO.Cells(末行, 3).Value = "具体原因"
+        With WSTO.Rows(末行).Font: .Bold = True: End With
+        With WSTO.Rows(末行).Interior: .Color = 常色九灰: End With
+        For i = 0 To UBound(仓周行)
+            If 仓周行(i) <> "" Then
+                Dim 仓类 As String, 仓名 As String, 仓因 As String
+                Dim 仓冒号 As Integer, 仓等号 As Integer
+                仓冒号 = InStr(仓周行(i), ":")
+                仓等号 = InStr(仓周行(i), "=")
+                If 仓冒号 > 0 Then
+                    仓类 = Left$(仓周行(i), 仓冒号 - 1)
+                    If 仓等号 > 仓冒号 Then
+                        仓名 = Mid$(仓周行(i), 仓冒号 + 1, 仓等号 - 仓冒号 - 1)
+                        仓因 = Mid$(仓周行(i), 仓等号 + 1)
+                    Else
+                        仓名 = Mid$(仓周行(i), 仓冒号 + 1)
+                        仓因 = ""
+                    End If
+                    WSTO.Cells(末行 + 1 + i, 1).Value = 仓类
+                    WSTO.Cells(末行 + 1 + i, 2).Value = 仓名
+                    WSTO.Cells(末行 + 1 + i, 3).Value = 仓因
+                End If
+            End If
+        Next
+        末行 = 末行 + UBound(仓周行) + 1
+    Else
+        WSTO.Cells(末行, 1).Value = "●仓限倍上限"
+        WSTO.Cells(末行, 1).Font.Color = 常色主绿
+        WSTO.Cells(末行, 2).Value = "所有股票符合仓限倍上限"
+        末行 = 末行 + 1
+    End If
+    '--- 持票数/总持仓已在概览显示，风控检查不重复 ---
+    '--- 策略合规 ---
+    If Len(策略违规) > 0 Then
+        WSTO.Cells(末行, 1).Value = "●风险甄别"
+        WSTO.Cells(末行, 1).Font.Color = 常色主红
+        Dim 违规行 As Variant
+        违规行 = Split(策略违规, vbCrLf)
+        末行 = 末行 + 1
+        WSTO.Cells(末行, 1).Value = "类别"
+        WSTO.Cells(末行, 2).Value = "名称"
+        WSTO.Cells(末行, 3).Value = "具体原因"
+        With WSTO.Rows(末行).Font: .Bold = True: End With
+        With WSTO.Rows(末行).Interior: .Color = 常色九灰: End With
+        For i = 0 To UBound(违规行)
+            If 违规行(i) <> "" Then
+                Dim 类 As String, 名 As String, 因 As String
+                Dim 冒号 As Integer, 等号 As Integer
+                冒号 = InStr(违规行(i), ":")
+                等号 = InStr(违规行(i), "=")
+                If 冒号 > 0 Then
+                    类 = Left$(违规行(i), 冒号 - 1)
+                    If 等号 > 冒号 Then
+                        名 = Mid$(违规行(i), 冒号 + 1, 等号 - 冒号 - 1)
+                        因 = Mid$(违规行(i), 等号 + 1)
+                    Else
+                        名 = Mid$(违规行(i), 冒号 + 1)
+                        因 = ""
+                    End If
+                    WSTO.Cells(末行 + 1 + i, 1).Value = 类
+                    WSTO.Cells(末行 + 1 + i, 2).Value = 名
+                    WSTO.Cells(末行 + 1 + i, 3).Value = 因
+                End If
+            End If
+        Next
+        末行 = 末行 + UBound(违规行) + 1
+    Else
+        WSTO.Cells(末行, 1).Value = "●风险甄别"
+        WSTO.Cells(末行, 1).Font.Color = 常色主绿
+        WSTO.Cells(末行, 2).Value = "所有持仓符合仓日类/周层大局（无多截/空持/Z勿/X减持仓）"
+        末行 = 末行 + 1
+    End If
 '========================================================================================
 '输出：四、仓位分布
 '========================================================================================
@@ -1243,128 +1284,10 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 1).Value = "前10集中度"
     WSTO.Cells(末行, 2).Value = Format(前10额 / IIf(总持仓额 > 0, 总持仓额, 1), "0%")
 '========================================================================================
-'输出：五、风控检查
+'输出：五、持仓明细（福仓）
 '========================================================================================
     末行 = 末行 + 2
-    WSTO.Cells(末行, 1).Value = "五、风控检查"
-    WSTO.Cells(末行, 1).Font.Bold = True
-    WSTO.Cells(末行, 1).Font.Size = 14
-    末行 = 末行 + 1
-    '--- 行业集中度 ---
-    If Len(超限名单) > 0 Then
-        WSTO.Cells(末行, 1).Value = "X行业超限"
-        WSTO.Cells(末行, 1).Font.Color = 常色主红
-        Dim 超限行 As Variant
-        超限行 = Split(超限名单, vbCrLf)
-        For i = 0 To UBound(超限行)
-            If 超限行(i) <> "" Then
-                WSTO.Cells(末行 + 1 + i, 2).Value = 超限行(i)
-            End If
-        Next
-        末行 = 末行 + UBound(超限行) + 1
-    Else
-        WSTO.Cells(末行, 1).Value = "OK行业集中度"
-        WSTO.Cells(末行, 1).Font.Color = 常色主绿
-        WSTO.Cells(末行, 2).Value = "所有行业均未超限(上限30%)"
-        末行 = 末行 + 1
-    End If
-    '--- 单票超限 ---
-    If Len(单票超限) > 0 Then
-        WSTO.Cells(末行, 1).Value = "X单票超限"
-        WSTO.Cells(末行, 1).Font.Color = 常色主红
-        Dim 单票行 As Variant
-        单票行 = Split(单票超限, vbCrLf)
-        For i = 0 To UBound(单票行)
-            If 单票行(i) <> "" Then
-                WSTO.Cells(末行 + 1 + i, 2).Value = 单票行(i)
-            End If
-        Next
-        末行 = 末行 + UBound(单票行) + 1
-    Else
-        WSTO.Cells(末行, 1).Value = "OK单票仓位"
-        WSTO.Cells(末行, 1).Font.Color = 常色主绿
-        WSTO.Cells(末行, 2).Value = "所有股票均未超限"
-        末行 = 末行 + 1
-    End If
-    '--- 持票数 ---
-    WSTO.Cells(末行, 1).Value = "持票数"
-    WSTO.Cells(末行, 2).Value = 持票数 & "只"
-    末行 = 末行 + 1
-    '--- 总仓位 ---
-    If 总持仓额 > 0 Then
-        WSTO.Cells(末行, 1).Value = "总持仓"
-        WSTO.Cells(末行, 2).Value = Round(总持仓额, 1) & "千元"
-        末行 = 末行 + 1
-    End If
-    '--- 策略合规 ---
-    If Len(策略违规) > 0 Then
-        WSTO.Cells(末行, 1).Value = "X策略违规"
-        WSTO.Cells(末行, 1).Font.Color = 常色主红
-        Dim 违规行 As Variant
-        违规行 = Split(策略违规, vbCrLf)
-        末行 = 末行 + 1
-        WSTO.Cells(末行, 1).Value = "类别"
-        WSTO.Cells(末行, 2).Value = "名称"
-        WSTO.Cells(末行, 3).Value = "具体原因"
-        With WSTO.Rows(末行).Font: .Bold = True: End With
-        With WSTO.Rows(末行).Interior: .Color = 常色九灰: End With
-        For i = 0 To UBound(违规行)
-            If 违规行(i) <> "" Then
-                Dim 类 As String, 名 As String, 因 As String
-                Dim 等号 As Integer
-                类 = Left$(违规行(i), InStr(违规行(i), "]"))
-                名 = Mid$(违规行(i), InStr(违规行(i), "]") + 1, InStr(违规行(i), "=") - InStr(违规行(i), "]") - 1)
-                等号 = InStr(违规行(i), "=")
-                If 等号 > 0 Then 因 = Mid$(违规行(i), 等号 + 1) Else 因 = ""
-                WSTO.Cells(末行 + 1 + i, 1).Value = 类
-                WSTO.Cells(末行 + 1 + i, 2).Value = 名
-                WSTO.Cells(末行 + 1 + i, 3).Value = 因
-            End If
-        Next
-        末行 = 末行 + UBound(违规行) + 1
-    Else
-        WSTO.Cells(末行, 1).Value = "OK策略合规"
-        WSTO.Cells(末行, 1).Font.Color = 常色主绿
-        WSTO.Cells(末行, 2).Value = "所有持仓符合策略合规（仓日类/周层大局）"
-        末行 = 末行 + 1
-    End If
-    '--- 仓限倍超限 ---
-    If Len(仓周违规) > 0 Then
-        WSTO.Cells(末行, 1).Value = "X仓限倍超限"
-        WSTO.Cells(末行, 1).Font.Color = 常色主红
-        Dim 仓周行 As Variant
-        仓周行 = Split(仓周违规, vbCrLf)
-        末行 = 末行 + 1
-        WSTO.Cells(末行, 1).Value = "类别"
-        WSTO.Cells(末行, 2).Value = "名称"
-        WSTO.Cells(末行, 3).Value = "具体原因"
-        With WSTO.Rows(末行).Font: .Bold = True: End With
-        With WSTO.Rows(末行).Interior: .Color = 常色九灰: End With
-        For i = 0 To UBound(仓周行)
-            If 仓周行(i) <> "" Then
-                Dim 仓类 As String, 仓名 As String, 仓因 As String
-                Dim 仓等号 As Integer
-                仓类 = Left$(仓周行(i), InStr(仓周行(i), "]"))
-                仓名 = Mid$(仓周行(i), InStr(仓周行(i), "]") + 1, InStr(仓周行(i), "=") - InStr(仓周行(i), "]") - 1)
-                仓等号 = InStr(仓周行(i), "=")
-                If 仓等号 > 0 Then 仓因 = Mid$(仓周行(i), 仓等号 + 1) Else 仓因 = ""
-                WSTO.Cells(末行 + 1 + i, 1).Value = 仓类
-                WSTO.Cells(末行 + 1 + i, 2).Value = 仓名
-                WSTO.Cells(末行 + 1 + i, 3).Value = 仓因
-            End If
-        Next
-        末行 = 末行 + UBound(仓周行) + 1
-    Else
-        WSTO.Cells(末行, 1).Value = "OK仓限倍超限"
-        WSTO.Cells(末行, 1).Font.Color = 常色主绿
-        WSTO.Cells(末行, 2).Value = "所有股票符合仓限倍上限"
-        末行 = 末行 + 1
-    End If
-'========================================================================================
-'输出：七、持仓明细（福仓）
-'========================================================================================
-    末行 = 末行 + 2
-    WSTO.Cells(末行, 1).Value = "六、持仓明细"
+    WSTO.Cells(末行, 1).Value = "五、持仓明细"
     WSTO.Cells(末行, 1).Font.Bold = True
     WSTO.Cells(末行, 1).Font.Size = 14
     末行 = 末行 + 1
@@ -1378,28 +1301,17 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 4).Value = "持股数"
     WSTO.Cells(末行, 5).Value = "持额"
     WSTO.Cells(末行, 6).Value = "仓位比"
-    WSTO.Cells(末行, 7).Value = "周冲策略"
-    WSTO.Cells(末行, 8).Value = "周冲策分"
-    WSTO.Cells(末行, 9).Value = "月策略周"
-    WSTO.Cells(末行, 10).Value = "月策分命"
-    WSTO.Cells(末行, 11).Value = "月策分周"
-    WSTO.Cells(末行, 12).Value = "仓操作"
-    WSTO.Cells(末行, 13).Value = "月策带周"
-    WSTO.Cells(末行, 14).Value = "月策带日"
-    WSTO.Cells(末行, 15).Value = "仓周类"
-    WSTO.Cells(末行, 16).Value = "仓日类"
-    WSTO.Cells(末行, 17).Value = "月策略日"
-    WSTO.Cells(末行, 18).Value = "月策分日P2"
-    WSTO.Cells(末行, 19).Value = "日策分P2"
-    WSTO.Cells(末行, 20).Value = "日策略P2"
-    WSTO.Cells(末行, 21).Value = "日层机警"
-    WSTO.Cells(末行, 22).Value = "周层漏提示"
-    WSTO.Cells(末行, 23).Value = "日层联动"
-    WSTO.Cells(末行, 24).Value = "日层盈提示"
-    WSTO.Cells(末行, 25).Value = "周层四域"
-    WSTO.Cells(末行, 26).Value = "日层四域"
-    WSTO.Cells(末行, 27).Value = "策略分类（旧）"
-    WSTO.Cells(末行, 28).Value = "周层大局"
+    WSTO.Cells(末行, 7).Value = "仓操作"
+    WSTO.Cells(末行, 8).Value = "周层波型"
+    WSTO.Cells(末行, 9).Value = "周层大局"
+    WSTO.Cells(末行, 10).Value = "周层Q链"
+    WSTO.Cells(末行, 11).Value = "周层漏提示"
+    WSTO.Cells(末行, 12).Value = "周层联动"
+    WSTO.Cells(末行, 13).Value = "月策带日"
+    WSTO.Cells(末行, 14).Value = "仓周类"
+    WSTO.Cells(末行, 15).Value = "仓日类"
+    WSTO.Cells(末行, 16).Value = "月策略日"
+    WSTO.Cells(末行, 17).Value = "月策分日P2"
     With WSTO.Rows(末行).Font: .Bold = True: End With
     With WSTO.Rows(末行).Interior: .Color = 常色九灰: End With
     明细行 = 末行 + 1
@@ -1420,30 +1332,22 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
                 WSTO.Cells(明细行, 5).Value = Round(100 * 福仓数 / 100 * IIf(VBA.IsNumeric(谕组(X, 位qt今收)), 谕组(X, 位qt今收), 0) / 1000, 1)
                 WSTO.Cells(明细行, 5).NumberFormatLocal = "#,##0.0"
                 WSTO.Cells(明细行, 6).Value = 谕组(X, 位谕of仓位比)
-    WSTO.Cells(明细行, 7).Value = 谕组(X, 位谕of周策略P3)
-    If 谕组(X, 位谕of周策分P3) <> "" Then WSTO.Cells(明细行, 8).Value = 谕组(X, 位谕of周策分P3)
-    If VBA.IsNumeric(谕组(X, 位谕of月策分命)) Then WSTO.Cells(明细行, 10).Value = 谕组(X, 位谕of月策分命)
-    WSTO.Cells(明细行, 12).Value = 谕组(X, 位谕of仓操作)
-    WSTO.Cells(明细行, 14).Value = 谕组(X, 位谕of月策带日)
-    WSTO.Cells(明细行, 15).Value = 谕组(X, 位谕of仓周类)
-    WSTO.Cells(明细行, 16).Value = 谕组(X, 位谕of仓日类)
-    WSTO.Cells(明细行, 17).Value = 谕组(X, 位谕of月策略日)
-    WSTO.Cells(明细行, 18).Value = 谕组(X, 位谕of月策分日P2)
-    If 谕组(X, 位谕of日策分P2) <> "" Then WSTO.Cells(明细行, 19).Value = 谕组(X, 位谕of日策分P2)
-    WSTO.Cells(明细行, 20).Value = 谕组(X, 位谕of日策略P2)
-    WSTO.Cells(明细行, 21).Value = 谕组(X, 位谕of日层机警)
-    WSTO.Cells(明细行, 22).Value = 谕组(X, 位谕of周层漏提示)
-    WSTO.Cells(明细行, 23).Value = 谕组(X, 位谕of日层联动)
-    WSTO.Cells(明细行, 24).Value = 谕组(X, 位谕of日层盈提示)
-    WSTO.Cells(明细行, 25).Value = 谕组(X, 位谕of周层四域)
-    WSTO.Cells(明细行, 26).Value = 谕组(X, 位谕of日层四域)
-    '周层大局（新主分类）
-    WSTO.Cells(明细行, 28).Value = 谕组(X, 位谕of周层大局)
+                WSTO.Cells(明细行, 7).Value = 谕组(X, 位谕of仓操作)
+                WSTO.Cells(明细行, 8).Value = 谕组(X, 位谕of周层波型)
+                WSTO.Cells(明细行, 9).Value = 谕组(X, 位谕of周层大局)
+                WSTO.Cells(明细行, 10).Value = 谕组(X, 位谕of周层Q链)
+                WSTO.Cells(明细行, 11).Value = 谕组(X, 位谕of周层漏提示)
+                WSTO.Cells(明细行, 12).Value = 谕组(X, 位谕of周层联动)
+                WSTO.Cells(明细行, 13).Value = 谕组(X, 位谕of月策带日)
+                WSTO.Cells(明细行, 14).Value = 谕组(X, 位谕of仓周类)
+                WSTO.Cells(明细行, 15).Value = 谕组(X, 位谕of仓日类)
+                WSTO.Cells(明细行, 16).Value = 谕组(X, 位谕of月策略日)
+                WSTO.Cells(明细行, 17).Value = 谕组(X, 位谕of月策分日P2)
                 明细行 = 明细行 + 1
             End If
     Next
 '========================================================================================
-'输出：七、持仓明细（彦仓）
+'输出：五、持仓明细（彦仓）
 '========================================================================================
     末行 = 明细行 + 1
     WSTO.Cells(末行, 1).Value = "彦仓持仓明细"
@@ -1456,28 +1360,17 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 4).Value = "持股数"
     WSTO.Cells(末行, 5).Value = "持额"
     WSTO.Cells(末行, 6).Value = "仓位比"
-    WSTO.Cells(末行, 7).Value = "周冲策略"
-    WSTO.Cells(末行, 8).Value = "周冲策分"
-    WSTO.Cells(末行, 9).Value = "月策略周"
-    WSTO.Cells(末行, 10).Value = "月策分命"
-    WSTO.Cells(末行, 11).Value = "月策分周"
-    WSTO.Cells(末行, 12).Value = "仓操作"
-    WSTO.Cells(末行, 13).Value = "月策带周"
-    WSTO.Cells(末行, 14).Value = "月策带日"
-    WSTO.Cells(末行, 15).Value = "仓周类"
-    WSTO.Cells(末行, 16).Value = "仓日类"
-    WSTO.Cells(末行, 17).Value = "月策略日"
-    WSTO.Cells(末行, 18).Value = "月策分日P2"
-    WSTO.Cells(末行, 19).Value = "日策分P2"
-    WSTO.Cells(末行, 20).Value = "日策略P2"
-    WSTO.Cells(末行, 21).Value = "日层机警"
-    WSTO.Cells(末行, 22).Value = "周层漏提示"
-    WSTO.Cells(末行, 23).Value = "日层联动"
-    WSTO.Cells(末行, 24).Value = "日层盈提示"
-    WSTO.Cells(末行, 25).Value = "周层四域"
-    WSTO.Cells(末行, 26).Value = "日层四域"
-    WSTO.Cells(末行, 27).Value = "策略分类（旧）"
-    WSTO.Cells(末行, 28).Value = "周层大局"
+    WSTO.Cells(末行, 7).Value = "仓操作"
+    WSTO.Cells(末行, 8).Value = "周层波型"
+    WSTO.Cells(末行, 9).Value = "周层大局"
+    WSTO.Cells(末行, 10).Value = "周层Q链"
+    WSTO.Cells(末行, 11).Value = "周层漏提示"
+    WSTO.Cells(末行, 12).Value = "周层联动"
+    WSTO.Cells(末行, 13).Value = "月策带日"
+    WSTO.Cells(末行, 14).Value = "仓周类"
+    WSTO.Cells(末行, 15).Value = "仓日类"
+    WSTO.Cells(末行, 16).Value = "月策略日"
+    WSTO.Cells(末行, 17).Value = "月策分日P2"
     With WSTO.Rows(末行).Font: .Bold = True: End With
     With WSTO.Rows(末行).Interior: .Color = 常色九灰: End With
     明细行 = 末行 + 1
@@ -1498,33 +1391,25 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
                 WSTO.Cells(明细行, 5).Value = Round(100 * 彦仓数 / 100 * IIf(VBA.IsNumeric(谕组(X, 位qt今收)), 谕组(X, 位qt今收), 0) / 1000, 1)
                 WSTO.Cells(明细行, 5).NumberFormatLocal = "#,##0.0"
                 WSTO.Cells(明细行, 6).Value = 谕组(X, 位谕of仓位比)
-    WSTO.Cells(明细行, 7).Value = 谕组(X, 位谕of周策略P3)
-    If 谕组(X, 位谕of周策分P3) <> "" Then WSTO.Cells(明细行, 8).Value = 谕组(X, 位谕of周策分P3)
-    If VBA.IsNumeric(谕组(X, 位谕of月策分命)) Then WSTO.Cells(明细行, 10).Value = 谕组(X, 位谕of月策分命)
-    WSTO.Cells(明细行, 12).Value = 谕组(X, 位谕of仓操作)
-    WSTO.Cells(明细行, 14).Value = 谕组(X, 位谕of月策带日)
-    WSTO.Cells(明细行, 15).Value = 谕组(X, 位谕of仓周类)
-    WSTO.Cells(明细行, 16).Value = 谕组(X, 位谕of仓日类)
-    WSTO.Cells(明细行, 17).Value = 谕组(X, 位谕of月策略日)
-    WSTO.Cells(明细行, 18).Value = 谕组(X, 位谕of月策分日P2)
-    If 谕组(X, 位谕of日策分P2) <> "" Then WSTO.Cells(明细行, 19).Value = 谕组(X, 位谕of日策分P2)
-    WSTO.Cells(明细行, 20).Value = 谕组(X, 位谕of日策略P2)
-    WSTO.Cells(明细行, 21).Value = 谕组(X, 位谕of日层机警)
-    WSTO.Cells(明细行, 22).Value = 谕组(X, 位谕of周层漏提示)
-    WSTO.Cells(明细行, 23).Value = 谕组(X, 位谕of日层联动)
-    WSTO.Cells(明细行, 24).Value = 谕组(X, 位谕of日层盈提示)
-    WSTO.Cells(明细行, 25).Value = 谕组(X, 位谕of周层四域)
-    WSTO.Cells(明细行, 26).Value = 谕组(X, 位谕of日层四域)
-    '周层大局（新主分类）
-    WSTO.Cells(明细行, 28).Value = 谕组(X, 位谕of周层大局)
+                WSTO.Cells(明细行, 7).Value = 谕组(X, 位谕of仓操作)
+                WSTO.Cells(明细行, 8).Value = 谕组(X, 位谕of周层波型)
+                WSTO.Cells(明细行, 9).Value = 谕组(X, 位谕of周层大局)
+                WSTO.Cells(明细行, 10).Value = 谕组(X, 位谕of周层Q链)
+                WSTO.Cells(明细行, 11).Value = 谕组(X, 位谕of周层漏提示)
+                WSTO.Cells(明细行, 12).Value = 谕组(X, 位谕of周层联动)
+                WSTO.Cells(明细行, 13).Value = 谕组(X, 位谕of月策带日)
+                WSTO.Cells(明细行, 14).Value = 谕组(X, 位谕of仓周类)
+                WSTO.Cells(明细行, 15).Value = 谕组(X, 位谕of仓日类)
+                WSTO.Cells(明细行, 16).Value = 谕组(X, 位谕of月策略日)
+                WSTO.Cells(明细行, 17).Value = 谕组(X, 位谕of月策分日P2)
                 明细行 = 明细行 + 1
             End If
     Next
 '========================================================================================
-'输出：八、组合调整建议
+'输出：六、组合调整建议（最小修改方案）
 '========================================================================================
-    末行 = 明细行 + 2
-    WSTO.Cells(末行, 1).Value = "七、组合调整建议（最小修改方案）"
+    末行 = 明细行 + 1
+    WSTO.Cells(末行, 1).Value = "六、组合调整建议（最小修改方案）"
     WSTO.Cells(末行, 1).Font.Bold = True
     WSTO.Cells(末行, 1).Font.Size = 14
     末行 = 末行 + 1
@@ -1555,7 +1440,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
                 建议数 = 建议数 + 1
                 WSTO.Cells(末行, 1).Value = "单票超限"
                 WSTO.Cells(末行, 2).Value = 单票行(i)
-                WSTO.Cells(末行, 3).Value = "减仓至仓位比<=1"
+                WSTO.Cells(末行, 3).Value = "减仓至占组合≤10%"
                 WSTO.Cells(末行, 3).Font.Color = 常色主黄
                 末行 = 末行 + 1
             End If
@@ -1617,29 +1502,17 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     End If
     '--- 无建议 ---
     If 建议数 = 0 Then
-        WSTO.Cells(末行, 1).Value = "OK组合合规"
+        WSTO.Cells(末行, 1).Value = "●组合合规"
         WSTO.Cells(末行, 1).Font.Color = 常色主绿
         WSTO.Cells(末行, 2).Value = "当前持仓符合所有规则，无需调整"
     End If
     '========================================================================================
-    '全局格式化：边框 + 底色
+    '列宽调整
     '========================================================================================
-    末行整 = WSTO.UsedRange.Rows.Count
-    Dim 末列整 As Integer
-    末列整 = 20  '最大列数
-    '--- 全表细边框 ---
-    With WSTO.Range(WSTO.Cells(3, 1), WSTO.Cells(末行整, 末列整)).Borders
-        .LineStyle = xlContinuous
-        .Weight = xlThin
-        .ColorIndex = 15  '灰
-    End With
-'========================================================================================
-'列宽调整
-'========================================================================================
     WSTO.Columns("A:Z").ColumnWidth = 12
     WSTO.Columns("A").ColumnWidth = 18
     WSTO.Columns("I").ColumnWidth = 15
-    WSTO.Columns("W").ColumnWidth = 16  'W=第23列，周层漏提示（最长11字符，加宽防截断）
+    WSTO.Columns("K").ColumnWidth = 16  'K=第11列，周层漏提示（最长11字符，加宽防截断）
 '========================================================================================
 '返回
 '========================================================================================
