@@ -932,9 +932,9 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 11).Value = "仓日类"
     WSTO.Cells(末行, 12).Value = "仓：多持"
     WSTO.Range(WSTO.Cells(末行, 12), WSTO.Cells(末行, 14)).Merge
-    WSTO.Cells(末行, 15).Value = "仓：多截"
+    WSTO.Cells(末行, 15).Value = "仓：空截"
     WSTO.Range(WSTO.Cells(末行, 15), WSTO.Cells(末行, 17)).Merge
-    WSTO.Cells(末行, 18).Value = "仓：空截"
+    WSTO.Cells(末行, 18).Value = "仓：多截"
     WSTO.Range(WSTO.Cells(末行, 18), WSTO.Cells(末行, 20)).Merge
     WSTO.Cells(末行, 21).Value = "仓：空持"
     WSTO.Range(WSTO.Cells(末行, 21), WSTO.Cells(末行, 23)).Merge
@@ -987,9 +987,9 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
         '--- 持仓股票列表（按仓日类四组，各合并三列） ---
         If 行业仓日股票典集.Exists(行业 & "|多持") Then WSTO.Cells(末行, 12).Value = 行业仓日股票典集(行业 & "|多持")
         WSTO.Range(WSTO.Cells(末行, 12), WSTO.Cells(末行, 14)).Merge
-        If 行业仓日股票典集.Exists(行业 & "|多截") Then WSTO.Cells(末行, 15).Value = 行业仓日股票典集(行业 & "|多截")
+        If 行业仓日股票典集.Exists(行业 & "|空截") Then WSTO.Cells(末行, 15).Value = 行业仓日股票典集(行业 & "|空截")
         WSTO.Range(WSTO.Cells(末行, 15), WSTO.Cells(末行, 17)).Merge
-        If 行业仓日股票典集.Exists(行业 & "|空截") Then WSTO.Cells(末行, 18).Value = 行业仓日股票典集(行业 & "|空截")
+        If 行业仓日股票典集.Exists(行业 & "|多截") Then WSTO.Cells(末行, 18).Value = 行业仓日股票典集(行业 & "|多截")
         WSTO.Range(WSTO.Cells(末行, 18), WSTO.Cells(末行, 20)).Merge
         If 行业仓日股票典集.Exists(行业 & "|空持") Then WSTO.Cells(末行, 21).Value = 行业仓日股票典集(行业 & "|空持")
         WSTO.Range(WSTO.Cells(末行, 21), WSTO.Cells(末行, 23)).Merge
