@@ -613,7 +613,7 @@ End If
                                     For Y = 位谕始of族周层 To 位谕终of族周层
                                         With .Cells(1, Y)
                                             值TintAndShade = .Interior.TintAndShade
-                                            .Interior.Color = 常色八青
+                                            .Interior.Color = 常色五青
                                             .Interior.TintAndShade = 值TintAndShade
                                         End With
                                     Next
