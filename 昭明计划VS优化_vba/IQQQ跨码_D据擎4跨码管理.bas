@@ -340,7 +340,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     Dim 港股数 As Integer, 港股额 As Double
     Dim 港计数 As Boolean
     '--- 策略分类统计（新框架：周层阈型首位 + 仓日类首位）---
-    Dim 周阈典集 As New Dictionary, 周阈典集额 As New Dictionary   '周层阈型首位 H持/P试/Q观/Z勿细分
+    Dim 周阈典集 As New Dictionary, 周阈典集额 As New Dictionary   '周层阈型档位统计（H持细分 Ha/He/Hv，P/Q/X 按首字合并，Z 细分 Zz/Ze）
     Dim 仓日典集 As New Dictionary, 仓日典集额 As New Dictionary   '仓日类首位 多持/多截/空持/空截
     Dim 福仓日典集 As New Dictionary, 福仓日典集额 As New Dictionary   '福账户 仓日类
     Dim 彦仓日典集 As New Dictionary, 彦仓日典集额 As New Dictionary   '彦账户 仓日类
