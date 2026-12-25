@@ -28,7 +28,7 @@ from MC3_策传_看板_配置 import (
     COL_CE_CHANGJICANG, COL_CE_ZHOUFUCANG, COL_CE_RIFUCANG, COL_CECHUAN,
     SIYU_COLORS, KEY_INDUSTRIES, AMOUNT_WAN_THRESHOLD,
     INTRADAY_LOOKBACK_DAYS, INTRADAY_FETCH_TOP, BROAD_INDEX_TOP, INDUSTRY_TOP,
-    SCORE_四域, SCORE_日段, SCORE_仓日_有值, SCORE_MAX,
+    SCORE_势型, SCORE_日段, SCORE_仓日_有值, SCORE_MAX,
 )
 
 app = Flask(__name__)
@@ -189,13 +189,13 @@ def parse_echuan(cc_str):
     if not cc_str:
         return result
     parts = cc_str.split(" | ")
-    for i, k in enumerate(["四域", "日级别", "波形", "机阱", "冲高"]):
+    for i, k in enumerate(["势型", "日级别", "波形", "机阱", "冲高"]):
         if i < len(parts):
             result[k] = parts[i]
     if parts:
-        m = re.search(r"四域=(\S+)", parts[0])
+        m = re.search(r"势型=(\S+)", parts[0])
         if m:
-            result["_四域值"] = m.group(1)
+            result["_势型值"] = m.group(1)
     if len(parts) > 1:
         for k in ["仓日", "日段", "日信号"]:
             m = re.search(rf"{k}=(\S+)", parts[1])
@@ -205,10 +205,10 @@ def parse_echuan(cc_str):
 
 
 def calc_score(cc):
-    siyu = cc.get("_四域值", "")
+    siyu = cc.get("_势型值", "")
     riduan = cc.get("_日段", "")
     cangri = cc.get("_仓日", "")
-    s = SCORE_四域.get(siyu, 0)
+    s = SCORE_势型.get(siyu, 0)
     s += SCORE_日段.get(riduan, 0)
     if cangri and cangri != "无":
         s += SCORE_仓日_有值
@@ -225,7 +225,7 @@ def apply_watch_rules(positions, market_prices):
     total_amt = sum(abs(p.get("金额", 0)) for p in positions)
     for p in positions:
         cc = parse_echuan(p.get("策传", ""))
-        siyu = cc.get("_四域值", "")
+        siyu = cc.get("_势型值", "")
         riduan = cc.get("_日段", "")
         code = p["code"]
         name = p["name"]
@@ -234,14 +234,14 @@ def apply_watch_rules(positions, market_prices):
         low = mp.get("最低", 0)
         high = mp.get("最高", 0)
 
-        if siyu == "空长" and riduan == "持主":
-            rules.append({"type": "策略冲突", "msg": f"{name}: 周级空长但日线持主"})
+        if siyu == "屎" and riduan == "持主":
+            rules.append({"type": "策略冲突", "msg": f"{name}: 周级屎(空长)但日线持主"})
         if chg > 8:
             rules.append({"type": "涨幅过大", "msg": f"{name}: 涨{chg:.1f}%，猴市见好就收"})
         elif chg < -5:
             rules.append({"type": "跌幅较大", "msg": f"{name}: 跌{chg:.1f}%，触发止损？"})
-        if siyu in ("空看", "空长"):
-            rules.append({"type": "空头警告", "msg": f"{name}: 四域{siyu}，减仓或止损"})
+        if siyu in ("嘘", "屎", "尿"):
+            rules.append({"type": "空头警告", "msg": f"{name}: 势型{siyu}，减仓或止损"})
         cost = p.get("成本", 0)
         if cost > 0 and low > 0 and low <= cost * 0.95:
             rules.append({"type": "破成本", "msg": f"{name}: 最低{low:.1f}破95%成本线"})
@@ -375,8 +375,8 @@ def refresh_data():
         broad_idx = all_idx2[:ividx2] if ividx2 > 1 else all_idx2[:6]
         industry_idx = all_idx2[ividx2:] if ividx2 > 2 else []
 
-        siyu_order = {"多长": 0, "多被": 1, "空看": 2, "空长": 3}
-        positions.sort(key=lambda p: (siyu_order.get(p.get("四域周", ""), 9), p.get("name", "")))
+        siyu_order = {"金": 0, "银": 1, "唏": 2, "嘘": 3, "屎": 4, "尿": 5}
+        positions.sort(key=lambda p: (siyu_order.get(parse_echuan(p.get("策传", "")).get("_势型值", ""), 9), p.get("name", "")))
 
         total_amt = sum(abs(p.get("金额", 0)) for p in positions)
         total_profit = sum(p.get("肉垫", 0) for p in positions)
@@ -551,7 +551,7 @@ body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; bac
     </div>
 
     <div class="portfolio-row">
-        <div class="pie-card"><div class="pie-title">持仓四域分布</div><div id="pieChart"></div></div>
+        <div class="pie-card"><div class="pie-title">持仓势型分布</div><div id="pieChart"></div></div>
         <div class="pie-card pie-card-right" id="boardSection"><div class="pie-title">板块集中度</div><div id="boardList"></div></div>
         <div class="pie-card pie-card-wide" id="statsSection"><div class="pie-title">组合概览</div><div class="stats-grid" id="statsGrid"></div></div>
     </div>
@@ -578,7 +578,7 @@ body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; bac
 
     <div class="section" id="otherIdxSection" style="display:none">
         <div class="section-title">📋 其他指数 <span class="section-count" id="otherCount">0 只</span></div>
-        <div class="index-block"><table class="index-table"><thead><tr><th>代码</th><th>名称</th><th>四域</th><th>策分</th><th>最新价</th><th>涨跌幅</th></tr></thead><tbody id="otherIdxBody"></tbody></table></div>
+        <div class="index-block"><table class="index-table"><thead><tr><th>代码</th><th>名称</th><th>势型</th><th>策分</th><th>最新价</th><th>涨跌幅</th></tr></thead><tbody id="otherIdxBody"></tbody></table></div>
     </div>
 
     <div class="footer">昭明计划 · 策传系统 v4 | 数据: Excel + AKShare | 图表: ECharts</div>
@@ -586,7 +586,7 @@ body { font-family:-apple-system,"PingFang SC","Microsoft YaHei",sans-serif; bac
 
 <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
 <script>
-const SIYU_COLORS = {"多长":"#00c853","多被":"#ffc107","空看":"#5c2d82","空长":"#d32f2f"};
+const SIYU_COLORS = {"金":"#00c853","银":"#7cb342","唏":"#ffc107","嘘":"#5c2d82","屎":"#8d6e63","尿":"#d32f2f"};
 const AMT_WAN_THRESHOLD = 5;
 
 function fmtAmt(amt) {
@@ -595,7 +595,7 @@ function fmtAmt(amt) {
 
 function badge(siyu) {
     const c = SIYU_COLORS[siyu] || '#666';
-    const icon = {'多长':'🟢','多被':'🟡','空看':'🟣','空长':'🔴'}[siyu] || '⚪';
+    const icon = {'金':'🟢','银':'🟡','唏':'🟠','嘘':'🟣','屎':'🟤','尿':'🔴'}[siyu] || '⚪';
     return '<span class="badge" style="background:'+c+'">'+icon+' '+siyu+'</span>';
 }
 
@@ -603,8 +603,8 @@ function parseCC(ccStr) {
     const r = {};
     if (!ccStr) return r;
     const parts = ccStr.split(' | ');
-    ['四域','日级别','波形','机阱','冲高'].forEach((k,i)=>{ if(i<parts.length) r[k]=parts[i]; });
-    if(parts[0]) { const m=parts[0].match(/四域=(\S+)/); if(m) r._四域=m[1]; }
+    ['势型','日级别','波形','机阱','冲高'].forEach((k,i)=>{ if(i<parts.length) r[k]=parts[i]; });
+    if(parts[0]) { const m=parts[0].match(/势型=(\S+)/); if(m) r._势型=m[1]; }
     if(parts[1]) { ['仓日','日段','日信号'].forEach(k=>{ const m=parts[1].match(new RegExp(k+'=(\\S+)')); if(m) r['_'+k]=m[1]; }); }
     return r;
 }
@@ -615,11 +615,13 @@ function renderStrategies(strats) {
 
 function renderQuestions(cc) {
     const qs = [];
-    const sy = cc._四域||'', rd=cc._日段||'', cr=cc._仓日||'';
-    if(sy=='多长') qs.push(['四域多长','✅ 趋势完整，持有']);
-    else if(sy=='多被') qs.push(['四域多被','⚠️ 被动跟随，等转强']);
-    else if(sy=='空看') qs.push(['四域空看','🟣 空头观望']);
-    else if(sy=='空长') qs.push(['四域空长','🔴 空头趋势']);
+    const sy = cc._势型||'', rd=cc._日段||'', cr=cc._仓日||'';
+    if(sy=='金') qs.push(['势型金','✅ 金：CD金叉+站上WJC/WJD，趋势最强，持有']);
+    else if(sy=='银') qs.push(['势型银','⚠️ 银：站上WJC/WJD但CD未金叉，恢复中']);
+    else if(sy=='唏') qs.push(['势型唏','⚠️ 唏：站上WJC但WJD失守，谨慎持有']);
+    else if(sy=='嘘') qs.push(['势型嘘','🟣 嘘：初破WJC但CD仍金叉，观望']);
+    else if(sy=='屎') qs.push(['势型屎','🟤 屎：全空，空头趋势']);
+    else if(sy=='尿') qs.push(['势型尿','🔴 尿：CD金叉但价格压在WJC/WJD之下（假金叉），最危险']);
     if(rd=='持主') qs.push(['日段持主','🔹 持主，关注止盈']);
     else if(rd=='卖浮') qs.push(['日段卖浮','🟠 浮仓卖出']);
     else if(!rd&&cr=='无') qs.push(['日段空','⚪ DJE之下']);
@@ -652,11 +654,11 @@ function updatePie(positions) {
     const bySy = {};
     positions.forEach(p => {
         const cc = parseCC(p.策传);
-        const sy = cc._四域 || p.四域周 || '其他';
+        const sy = cc._势型 || p.四域周 || '其他';
         bySy[sy] = (bySy[sy]||0) + Math.abs(p.金额||0);
     });
     const total = Object.values(bySy).reduce((a,b)=>a+b,0);
-    const order = ['多长','多被','空看','空长'];
+    const order = ['金','银','唏','嘘','屎','尿'];
     const data = order.filter(k => bySy[k]).map(k => ({
         name: k, value: bySy[k],
         itemStyle: {color: SIYU_COLORS[k]||'#666'}
@@ -753,7 +755,7 @@ function updateIntraday(containerId, intradayData, mp) {
 
 function updateCard(p, mp, intraday) {
     const cc = parseCC(p.策传);
-    const sy = cc._四域 || p.四域周 || '';
+    const sy = cc._势型 || p.四域周 || '';
     const code = p.code;
     const zx = mp.最新价||0, chg = mp.涨跌幅||0;
     const zs = mp.昨收||0, jk= mp.今开||0, zg=mp.最高||0, zd=mp.最低||0;
@@ -791,7 +793,7 @@ function updateCard(p, mp, intraday) {
                 '<div class="info-title">💡 需应对问题</div>'+qHtml+
                 '<div class="info-title" style="margin-top:6px">📋 8项策传映射</div>'+
                 '<table class="cc-table">'+
-                    '<tr><td class="cc-num">①</td><td class="cc-label">四域</td><td class="cc-val">'+(cc.四域||'').slice(0,60)+'</td></tr>'+
+                    '<tr><td class="cc-num">①</td><td class="cc-label">势型</td><td class="cc-val">'+(cc.势型||'').slice(0,60)+'</td></tr>'+
                     '<tr><td class="cc-num">②</td><td class="cc-label">日级</td><td class="cc-val">'+(cc.日级别||'').slice(0,55)+'</td></tr>'+
                     '<tr><td class="cc-num">③</td><td class="cc-label">波形</td><td class="cc-val">'+(cc.波形||'').slice(0,65)+'</td></tr>'+
                     '<tr><td class="cc-num">④</td><td class="cc-label">机阱</td><td class="cc-val">'+(cc.机阱||'').slice(0,50)+'</td></tr>'+
@@ -817,7 +819,7 @@ function updateCard(p, mp, intraday) {
 
 function updateIndexCard(p, mp, intraday) {
     const cc = parseCC(p.策传);
-    const sy = cc._四域 || p.四域周 || '';
+    const sy = cc._势型 || p.四域周 || '';
     const code = p.code;
     const zx = mp.最新价||0, chg=mp.涨跌幅||0;
     const chartId = 'idxchart_'+code.replace(/[^a-zA-Z0-9]/g,'_');
@@ -972,9 +974,9 @@ function updateDashboard(data) {
         document.getElementById('otherCount').textContent = allOther.length+' 只';
         document.getElementById('otherIdxBody').innerHTML = allOther.map(idx=>{
             const c = parseCC(idx.策传);
-            const sy = c._四域 || idx.四域周 || '';
+            const sy = c._势型 || idx.四域周 || '';
             const m = mp[idx.code]||{};
-            const sc = (()=>{let s=0;if(sy=='多长')s=50;else if(sy=='多被')s=25;else if(sy=='空看')s=15;else if(sy=='空长')s=5;return s;})();
+            const sc = (()=>{let s=0;if(sy=='金')s=50;else if(sy=='银')s=30;else if(sy=='唏')s=15;else if(sy=='嘘')s=10;else if(sy=='屎')s=5;else if(sy=='尿')s=0;return s;})();
             return '<tr><td>'+idx.code+'</td><td>'+idx.name+'</td><td>'+badge(sy)+'</td><td>'+sc+'</td><td class="'+(m.涨跌幅>=0?'red':'green')+'">'+(m.最新价||0).toFixed(2)+'</td><td class="'+(m.涨跌幅>=0?'red':'green')+'">'+(m.涨跌幅||0).toFixed(2)+'%</td></tr>';
         }).join('');
     }
