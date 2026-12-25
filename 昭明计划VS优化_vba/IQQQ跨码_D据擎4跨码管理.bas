@@ -339,14 +339,14 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     Dim 福港股额 As Double, 彦港股额 As Double
     Dim 港股数 As Integer, 港股额 As Double
     Dim 港计数 As Boolean
-    '--- 策略分类统计（新框架：周层大局首位 + 仓日类首位）---
-    Dim 周局典集 As New Dictionary, 周局典集额 As New Dictionary   '周层大局首位 H持/P试/Q观/Z勿细分
+    '--- 策略分类统计（新框架：周层阈型首位 + 仓日类首位）---
+    Dim 周阈典集 As New Dictionary, 周阈典集额 As New Dictionary   '周层阈型首位 H持/P试/Q观/Z勿细分
     Dim 仓日典集 As New Dictionary, 仓日典集额 As New Dictionary   '仓日类首位 多持/多截/空持/空截
     Dim 福仓日典集 As New Dictionary, 福仓日典集额 As New Dictionary   '福账户 仓日类
     Dim 彦仓日典集 As New Dictionary, 彦仓日典集额 As New Dictionary   '彦账户 仓日类
-    Dim 福周局典集额 As New Dictionary, 彦周局典集额 As New Dictionary   '福/彦账户 周层大局 票额
-    Dim 周局键 As String, 周局值 As String, 仓日键 As String
-    Dim 周局表 As Variant, 周局 As Variant, 周局数 As Integer, 周局额 As Double
+    Dim 福周阈典集额 As New Dictionary, 彦周阈典集额 As New Dictionary   '福/彦账户 周层阈型 票额
+    Dim 周阈键 As String, 周阈值 As String, 仓日键 As String
+    Dim 周阈表 As Variant, 周阈 As Variant, 周阈数 As Integer, 周阈额 As Double
     Dim 仓日表 As Variant, 仓日 As Variant, 仓日数 As Integer, 仓日额 As Double
 '========================================================================================
 '建页
@@ -468,41 +468,42 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
                 彦票数 = 彦票数 + 1
                 彦仓额 = 彦仓额 + 单票额 * 彦仓数 / (福仓数 + 彦仓数)
             End If
-            '--- 策略分类统计（新框架：周层大局 + 仓日类首位，两套独立）---
-            '① 周层大局：H持细分 A正/Ae根/Cv破，其余按首字合并；后缀(./_原信息)不参与分类
-            周局值 = 谕组(X, 位谕of周层大局)
+            '--- 策略分类统计（新框架：周层阈型 + 仓日类首位，两套独立）---
+            '① 周层阈型：H持细分 Ha/He/Hv，其余按首字合并（注20261225：周层阈型=4字符纯操作码，
+            '  2字母类型码+2汉字释义；枚举重设计：H持A正→Ha持正、P试A2储→P2试储 等，前缀匹配按类型码）
+            周阈值 = 谕组(X, 位谕of周层阈型)
             Select Case True
-                Case 周局值 Like "H持A正*": 周局键 = "H持A正"
-                Case 周局值 Like "H持Ae根*": 周局键 = "H持Ae根"
-                Case 周局值 Like "H持Cv破*": 周局键 = "H持Cv破"
-                Case 周局值 Like "P试*": 周局键 = "P试"
-                Case 周局值 Like "Q观*": 周局键 = "Q观"
-                Case 周局值 Like "X减*": 周局键 = "X减"
-                Case 周局值 Like "Z勿z禁*": 周局键 = "Z勿z禁"
-                Case 周局值 Like "Z勿y弃*": 周局键 = "Z勿y弃"
-                Case Else: 周局键 = ""
+                Case 周阈值 Like "Ha*": 周阈键 = "Ha持正"
+                Case 周阈值 Like "He*": 周阈键 = "He持根"
+                Case 周阈值 Like "Hv*": 周阈键 = "Hv持破"
+                Case 周阈值 Like "P*": 周阈键 = "P试"
+                Case 周阈值 Like "Q*": 周阈键 = "Q观"
+                Case 周阈值 Like "X*": 周阈键 = "X减"
+                Case 周阈值 Like "Zz*": 周阈键 = "Zz勿禁"
+                Case 周阈值 Like "Ze*": 周阈键 = "Ze勿弃"
+                Case Else: 周阈键 = ""
             End Select
-            If 周局键 <> "" Then
-                If 周局典集.Exists(周局键) Then
-                    周局典集(周局键) = 周局典集(周局键) + 1
-                    周局典集额(周局键) = 周局典集额(周局键) + 单票额
+            If 周阈键 <> "" Then
+                If 周阈典集.Exists(周阈键) Then
+                    周阈典集(周阈键) = 周阈典集(周阈键) + 1
+                    周阈典集额(周阈键) = 周阈典集额(周阈键) + 单票额
                 Else
-                    周局典集(周局键) = 1
-                    周局典集额(周局键) = 单票额
+                    周阈典集(周阈键) = 1
+                    周阈典集额(周阈键) = 单票额
                 End If
-                '分账户周层大局票额（一·账户限额用）
+                '分账户周层阈型票额（一·账户限额用）
                 If 福仓数 > 0 Then
-                    If 福周局典集额.Exists(周局键) Then
-                        福周局典集额(周局键) = 福周局典集额(周局键) + 福票额
+                    If 福周阈典集额.Exists(周阈键) Then
+                        福周阈典集额(周阈键) = 福周阈典集额(周阈键) + 福票额
                     Else
-                        福周局典集额(周局键) = 福票额
+                        福周阈典集额(周阈键) = 福票额
                     End If
                 End If
                 If 彦仓数 > 0 Then
-                    If 彦周局典集额.Exists(周局键) Then
-                        彦周局典集额(周局键) = 彦周局典集额(周局键) + 彦票额
+                    If 彦周阈典集额.Exists(周阈键) Then
+                        彦周阈典集额(周阈键) = 彦周阈典集额(周阈键) + 彦票额
                     Else
-                        彦周局典集额(周局键) = 彦票额
+                        彦周阈典集额(周阈键) = 彦票额
                     End If
                 End If
             End If
@@ -582,7 +583,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
             If InStr(谕组(X, 位谕of仓位比), "倍") > 0 Then
                 仓周违规 = 仓周违规 & "[仓限]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of仓位比) & vbCrLf
             End If
-            '--- 策略合规（新框架：仓日类 + 周层大局）---
+            '--- 策略合规（新框架：仓日类 + 周层阈型）---
             '① 多截（两线之下，铁律）却持仓 → 违规
             If Left$(谕组(X, 位谕of仓日类), 2) = "多截" And 谕组(X, 位谕of仓持数) > 0 Then
                 策略违规 = 策略违规 & "[多截]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of仓日类) & vbCrLf
@@ -591,19 +592,19 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
             If Left$(谕组(X, 位谕of仓日类), 2) = "空持" And 谕组(X, 位谕of仓持数) > 0 Then
                 策略违规 = 策略违规 & "[空持]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of仓日类) & vbCrLf
             End If
-            '③ 周层大局风险甄别（Z勿z禁/Z勿y弃/X减C虎/X减C肋 却持仓 → 逐项列出，不设仓位比阈值）
-            '   注：X减 细分为 X减C虎/X减C肋（大写C），与日层大局的 x虎/x肋 区分
-            '   注20261220：改用 Like 前缀匹配——"Z勿z禁"是4字符，此前误写 Left$(…,3) 永远匹配不上，Z勿两类报警全部漏报
+            '③ 周层阈型风险甄别（Zz勿禁/Ze勿弃/Xw减虎/Xh减肋 却持仓 → 逐项列出，不设仓位比阈值）
+            '   注20261225：按类型码前缀匹配（Zz/Ze/Xw/Xh），周/日层阈型共用同一套码
+            '   注20261220：改用 Like 前缀匹配——此前误写 Left$(…,3) 永远匹配不上，Z勿两类报警全部漏报
             If 谕组(X, 位谕of仓持数) > 0 Then
                 Select Case True
-                    Case 谕组(X, 位谕of周层大局) Like "Z勿z禁*"
-                        策略违规 = 策略违规 & "[Z勿z禁]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层大局) & vbCrLf
-                    Case 谕组(X, 位谕of周层大局) Like "Z勿y弃*"
-                        策略违规 = 策略违规 & "[Z勿y弃]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层大局) & vbCrLf
-                    Case 谕组(X, 位谕of周层大局) Like "X减C虎*", 谕组(X, 位谕of周层大局) Like "X减x虎*"
-                        策略违规 = 策略违规 & "[X减C虎]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层大局) & vbCrLf
-                    Case 谕组(X, 位谕of周层大局) Like "X减C肋*", 谕组(X, 位谕of周层大局) Like "X减x肋*"
-                        策略违规 = 策略违规 & "[X减C肋]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层大局) & vbCrLf
+                    Case 谕组(X, 位谕of周层阈型) Like "Zz*"
+                        策略违规 = 策略违规 & "[Zz勿禁]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层阈型) & vbCrLf
+                    Case 谕组(X, 位谕of周层阈型) Like "Ze*"
+                        策略违规 = 策略违规 & "[Ze勿弃]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层阈型) & vbCrLf
+                    Case 谕组(X, 位谕of周层阈型) Like "Xw*"
+                        策略违规 = 策略违规 & "[Xw减虎]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层阈型) & vbCrLf
+                    Case 谕组(X, 位谕of周层阈型) Like "Xh*"
+                        策略违规 = 策略违规 & "[Xh减肋]持仓:" & 谕组(X, 位qt代称) & "=" & 谕组(X, 位谕of周层阈型) & vbCrLf
                 End Select
             End If
         End If
@@ -802,9 +803,9 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 3).Value = Format(总上限, "0%")
     WSTO.Cells(末行, 5).Value = Format(总上限, "0%")
     WSTO.Cells(末行, 7).Value = Format(总上限, "0%")
-    '类：仓日类 + 类：周层大局（两账户按同一类别同行：福=2/3列，彦=4/5列，合计=6/7列）
+    '类：仓日类 + 类：周层阈型（两账户按同一类别同行：福=2/3列，彦=4/5列，合计=6/7列）
     Dim 仓日四类 As Variant: 仓日四类 = Array("多截", "多持", "空截", "空持")
-    周局表 = Array("H持A正", "H持Ae根", "H持Cv破", "P试", "Q观", "X减", "Z勿y弃", "Z勿z禁")
+    周阈表 = Array("Ha持正", "He持根", "Hv持破", "P试", "Q观", "X减", "Ze勿弃", "Zz勿禁")
     Dim 仓日类 As Variant
     Dim 类福额 As Double, 类彦额 As Double
     Dim 类底色 As Long
@@ -836,26 +837,26 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
         WSTO.Cells(末行, 7).NumberFormatLocal = "#,##0.0"
     Next
     末行 = 末行 + 1
-    WSTO.Cells(末行, 1).Value = "类：周层大局"
+    WSTO.Cells(末行, 1).Value = "类：周层阈型"
     WSTO.Rows(末行).Font.Bold = True
     WSTO.Range(WSTO.Cells(末行, 1), WSTO.Cells(末行, 7)).Interior.Color = RGB(240, 240, 240)  '子表头灰底
-    For Each 周局 In 周局表
+    For Each 周阈 In 周阈表
         末行 = 末行 + 1
-        WSTO.Cells(末行, 1).Value = "  ├─" & 周局
-        '--- 分类别底色（按操作规则档位：H持=绿·重仓区(A正沃土正深绿)/P试=黄·小仓试探/Q观=灰·只关注不介入/X减=橙·逐步清仓/Z勿=红·勿介入(z禁深红)）---
+        WSTO.Cells(末行, 1).Value = "  ├─" & 周阈
+        '--- 分类别底色（按操作规则档位：H持=绿·重仓区(Ha沃土正深绿)/P试=黄·小仓试探/Q观=灰·只关注不介入/X减=橙·逐步清仓/Z勿=红·勿介入(Zz禁深红)）---
         Select Case True
-            Case 周局 = "H持A正": 类底色 = RGB(198, 239, 206)
-            Case 周局 = "H持Ae根": 类底色 = RGB(198, 239, 206)
-            Case 周局 Like "H持*": 类底色 = RGB(200, 210, 200)
-            Case 周局 = "P试": 类底色 = RGB(200, 235, 200)
-            Case 周局 = "Q观": 类底色 = RGB(255, 242, 204)
-            Case 周局 = "X减": 类底色 = RGB(160, 170, 160)
-            Case 周局 = "Z勿y弃": 类底色 = RGB(255, 199, 199)
-            Case 周局 = "Z勿z禁": 类底色 = RGB(255, 199, 199)
+            Case 周阈 = "Ha持正": 类底色 = RGB(198, 239, 206)
+            Case 周阈 = "He持根": 类底色 = RGB(198, 239, 206)
+            Case 周阈 Like "H*": 类底色 = RGB(200, 210, 200)
+            Case 周阈 = "P试": 类底色 = RGB(200, 235, 200)
+            Case 周阈 = "Q观": 类底色 = RGB(255, 242, 204)
+            Case 周阈 = "X减": 类底色 = RGB(160, 170, 160)
+            Case 周阈 = "Ze勿弃": 类底色 = RGB(255, 199, 199)
+            Case 周阈 = "Zz勿禁": 类底色 = RGB(255, 199, 199)
         End Select
         WSTO.Range(WSTO.Cells(末行, 1), WSTO.Cells(末行, 7)).Interior.Color = 类底色
-        If 福周局典集额.Exists(周局) Then 类福额 = 福周局典集额(周局) Else 类福额 = 0
-        If 彦周局典集额.Exists(周局) Then 类彦额 = 彦周局典集额(周局) Else 类彦额 = 0
+        If 福周阈典集额.Exists(周阈) Then 类福额 = 福周阈典集额(周阈) Else 类福额 = 0
+        If 彦周阈典集额.Exists(周阈) Then 类彦额 = 彦周阈典集额(周阈) Else 类彦额 = 0
         WSTO.Cells(末行, 2).Value = Format(类福额 / IIf(福仓额 > 0, 福仓额, 1), "0%")
         WSTO.Cells(末行, 3).Value = Round(类福额, 1)
         WSTO.Cells(末行, 4).Value = Format(类彦额 / IIf(彦仓额 > 0, 彦仓额, 1), "0%")
@@ -874,7 +875,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
             .Cells(X, 8).HorizontalAlignment = xlLeft
         Next
     End With
-    '--- 概览表体细边框（表头行4至类：周层大局末行，与行业分布同款浅灰细线）---
+    '--- 概览表体细边框（表头行4至类：周层阈型末行，与行业分布同款浅灰细线）---
     '    顶边不刷，保留节标题行3下方的中粗靛蓝分隔线
     With WSTO.Range(WSTO.Cells(4, 1), WSTO.Cells(末行, 7))
         With .Borders(xlInsideVertical)
@@ -927,7 +928,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 6).Value = "对标CIDL"
     WSTO.Cells(末行, 7).Value = "轮动状态"
     WSTO.Cells(末行, 8).Value = "建议仓位"
-    WSTO.Cells(末行, 9).Value = "周层大局"
+    WSTO.Cells(末行, 9).Value = "周层阈型"
     WSTO.Cells(末行, 10).Value = "周日联动"
     WSTO.Cells(末行, 11).Value = "仓日类"
     WSTO.Cells(末行, 12).Value = "仓：多持"
@@ -962,18 +963,18 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
             WSTO.Cells(末行, 4).Value = "●未超"
             WSTO.Cells(末行, 4).Font.Color = 常色主绿
         End If
-        '--- 对标指数 + 周层大局衍生 ---
+        '--- 对标指数 + 周层阈型衍生 ---
         If 行业指数典集.Exists(行业) Then
             指数信息 = 行业指数典集(行业)
             WSTO.Cells(末行, 5).Value = 指数信息(0)  '对标指数名称
             WSTO.Cells(末行, 6).Value = 指数信息(1)  '对标CIDL
-            '--- 从谕组读取对标指数的 周层大局/周日联动/仓日类 + 轮动判定（按周层大局） ---
+            '--- 从谕组读取对标指数的 周层阈型/周日联动/仓日类 + 轮动判定（按周层阈型） ---
             If 典指位.Exists(指数信息(1)) Then
                 行号指 = 典指位(指数信息(1))
-                WSTO.Cells(末行, 9).Value = 谕组(行号指, 位谕of周层大局)
+                WSTO.Cells(末行, 9).Value = 谕组(行号指, 位谕of周层阈型)
                 WSTO.Cells(末行, 10).Value = 谕组(行号指, 位谕of周层联动)
                 WSTO.Cells(末行, 11).Value = 谕组(行号指, 位谕of仓日类)
-                Select Case Left$(谕组(行号指, 位谕of周层大局), 1)
+                Select Case Left$(谕组(行号指, 位谕of周层阈型), 1)
                     Case "H": WSTO.Cells(末行, 7).Value = "主升": WSTO.Cells(末行, 8).Value = "40-50%"
                     Case "P": WSTO.Cells(末行, 7).Value = "轮动候选": WSTO.Cells(末行, 8).Value = "20-30%"
                     Case "Q": WSTO.Cells(末行, 7).Value = "震荡": WSTO.Cells(末行, 8).Value = "10-20%"
@@ -1155,7 +1156,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     Else
         WSTO.Cells(末行, 1).Value = "●风险甄别"
         WSTO.Cells(末行, 1).Font.Color = 常色主绿
-        WSTO.Cells(末行, 2).Value = "所有持仓符合仓日类/周层大局（无多截/空持/Z勿/X减持仓）"
+        WSTO.Cells(末行, 2).Value = "所有持仓符合仓日类/周层阈型（无多截/空持/Z勿/X减持仓）"
         末行 = 末行 + 1
     End If
 '========================================================================================
@@ -1303,7 +1304,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 6).Value = "仓位比"
     WSTO.Cells(末行, 7).Value = "仓操作"
     WSTO.Cells(末行, 8).Value = "周层波型"
-    WSTO.Cells(末行, 9).Value = "周层大局"
+    WSTO.Cells(末行, 9).Value = "周层阈型"
     WSTO.Cells(末行, 10).Value = "周层Q链"
     WSTO.Cells(末行, 11).Value = "周层漏提示"
     WSTO.Cells(末行, 12).Value = "周层联动"
@@ -1334,7 +1335,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
                 WSTO.Cells(明细行, 6).Value = 谕组(X, 位谕of仓位比)
                 WSTO.Cells(明细行, 7).Value = 谕组(X, 位谕of仓操作)
                 WSTO.Cells(明细行, 8).Value = 谕组(X, 位谕of周层波型)
-                WSTO.Cells(明细行, 9).Value = 谕组(X, 位谕of周层大局)
+                WSTO.Cells(明细行, 9).Value = 谕组(X, 位谕of周层阈型)
                 WSTO.Cells(明细行, 10).Value = 谕组(X, 位谕of周层Q链)
                 WSTO.Cells(明细行, 11).Value = 谕组(X, 位谕of周层漏提示)
                 WSTO.Cells(明细行, 12).Value = 谕组(X, 位谕of周层联动)
@@ -1362,7 +1363,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
     WSTO.Cells(末行, 6).Value = "仓位比"
     WSTO.Cells(末行, 7).Value = "仓操作"
     WSTO.Cells(末行, 8).Value = "周层波型"
-    WSTO.Cells(末行, 9).Value = "周层大局"
+    WSTO.Cells(末行, 9).Value = "周层阈型"
     WSTO.Cells(末行, 10).Value = "周层Q链"
     WSTO.Cells(末行, 11).Value = "周层漏提示"
     WSTO.Cells(末行, 12).Value = "周层联动"
@@ -1393,7 +1394,7 @@ Public Function IQQQ展擎筛程至A2组合管理检查( _
                 WSTO.Cells(明细行, 6).Value = 谕组(X, 位谕of仓位比)
                 WSTO.Cells(明细行, 7).Value = 谕组(X, 位谕of仓操作)
                 WSTO.Cells(明细行, 8).Value = 谕组(X, 位谕of周层波型)
-                WSTO.Cells(明细行, 9).Value = 谕组(X, 位谕of周层大局)
+                WSTO.Cells(明细行, 9).Value = 谕组(X, 位谕of周层阈型)
                 WSTO.Cells(明细行, 10).Value = 谕组(X, 位谕of周层Q链)
                 WSTO.Cells(明细行, 11).Value = 谕组(X, 位谕of周层漏提示)
                 WSTO.Cells(明细行, 12).Value = 谕组(X, 位谕of周层联动)

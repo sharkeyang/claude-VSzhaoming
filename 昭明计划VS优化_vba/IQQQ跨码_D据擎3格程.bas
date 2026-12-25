@@ -590,7 +590,7 @@ End If
                     '------------------------------------------------------------------------
                     '针对势型：可持有
                     '------------------------------------------------------------------------
-                    If InStr(.Cells(1, 位谕of周层大局), "H持A正") > 0 Then
+                    If Left$(.Cells(1, 位谕of周层阈型), 2) = "Ha" Then
                                     For Y = 位谕始of族周层 To 位谕终of族周层
                                         With .Cells(1, Y)
                                             值TintAndShade = .Interior.TintAndShade
@@ -598,7 +598,7 @@ End If
                                             .Interior.TintAndShade = 值TintAndShade
                                         End With
                                     Next
-                    ElseIf Left(.Cells(1, 位谕of周层大局), 1) = "H" Then
+                    ElseIf Left(.Cells(1, 位谕of周层阈型), 1) = "H" Then
                                     For Y = 位谕始of族周层 To 位谕终of族周层
                                         With .Cells(1, Y)
                                             值TintAndShade = .Interior.TintAndShade
@@ -609,7 +609,7 @@ End If
                     '------------------------------------------------------------------------
                     '针对势型：备
                     '------------------------------------------------------------------------
-                    ElseIf Left(.Cells(1, 位谕of周层大局), 1) = "P" Then
+                    ElseIf Left(.Cells(1, 位谕of周层阈型), 1) = "P" Then
                                     For Y = 位谕始of族周层 To 位谕终of族周层
                                         With .Cells(1, Y)
                                             值TintAndShade = .Interior.TintAndShade
@@ -617,7 +617,7 @@ End If
                                             .Interior.TintAndShade = 值TintAndShade
                                         End With
                                     Next
-                    ElseIf Left(.Cells(1, 位谕of周层大局), 1) = "Q" Then
+                    ElseIf Left(.Cells(1, 位谕of周层阈型), 1) = "Q" Then
                                     For Y = 位谕始of族周层 To 位谕终of族周层
                                         With .Cells(1, Y)
                                             值TintAndShade = .Interior.TintAndShade
@@ -628,7 +628,7 @@ End If
                     '------------------------------------------------------------------------
                     '针对势型：非可持有
                     '------------------------------------------------------------------------
-                    ElseIf Left(.Cells(1, 位谕of周层大局), 1) = "X" Then
+                    ElseIf Left(.Cells(1, 位谕of周层阈型), 1) = "X" Then
                                     For Y = 位谕始of族周层 To 位谕终of族周层
                                         With .Cells(1, Y)
                                             值TintAndShade = .Interior.TintAndShade
