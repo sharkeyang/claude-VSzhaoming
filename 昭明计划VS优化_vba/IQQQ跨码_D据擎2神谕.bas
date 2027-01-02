@@ -121,18 +121,18 @@ Public Const 位谕终of族周层 = 位谕始of族周层 + 16
 '指标群：族日层 总结具体买卖操作
 Public Const 位谕始of族日层 = 位谕终of族周层 + 1
 '--------------------------
-Public Const 位谕of仓日类 = 位谕始of族日层 + 0   '注：操作+四土+护级+护段（操作逻辑合并，见仓日类生成处）
-Public Const 位谕of仓日期 = 位谕始of族日层 + 1   '注：min(DTZE,DTZC)，当前已持有天数。1=刚站上，值越大已持有越久
+Public Const 位谕of日层联动 = 位谕始of族日层 + 0
+Public Const 位谕of日层机警 = 位谕始of族日层 + 1
 '-----------
-Public Const 位谕of日层联动 = 位谕始of族日层 + 2
-Public Const 位谕of日层机警 = 位谕始of族日层 + 3
+Public Const 位谕of日层波型 = 位谕始of族日层 + 2
+Public Const 位谕of日层护型 = 位谕始of族日层 + 3
+Public Const 位谕of日层地型 = 位谕始of族日层 + 4        '日地型：0橅/1柜/2栅/3桮/6娝/7姗/8姖/9妩（20261001 新增）
+Public Const 位谕of日层等型 = 位谕始of族日层 + 5
+Public Const 位谕of日层柱型 = 位谕始of族日层 + 6
+Public Const 位谕of仓日类 = 位谕始of族日层 + 7   '注：操作+四土+护级+护段（操作逻辑合并，见仓日类生成处）
+Public Const 位谕of仓日期 = 位谕始of族日层 + 8   '注：min(DTZE,DTZC)，当前已持有天数。1=刚站上，值越大已持有越久
+Public Const 位谕of日层阈型 = 位谕始of族日层 + 9        '日层阈型：方法日C冲（基于日类BTZC+日AB护级+日波），仿周层阈型（20261025 新增）
 '-----------
-Public Const 位谕of日层阈型 = 位谕始of族日层 + 4        '日层阈型：方法日C冲（基于日类BTZC+日AB护级+日波），仿周层阈型（20261025 新增）
-Public Const 位谕of日层波型 = 位谕始of族日层 + 5
-Public Const 位谕of日层护型 = 位谕始of族日层 + 6
-Public Const 位谕of日层地型 = 位谕始of族日层 + 7        '日地型：0橅/1柜/2栅/3桮/6娝/7姗/8姖/9妩（20261001 新增）
-Public Const 位谕of日层等型 = 位谕始of族日层 + 8
-Public Const 位谕of日层柱型 = 位谕始of族日层 + 9
 Public Const 位谕of日层Q链 = 位谕始of族日层 + 10        '日层Q链：方法日C冲（升连周边战法），基于并符串判断四类前柱排（20261025 新增）
 Public Const 位谕of日层盈提示 = 位谕始of族日层 + 11      '卖提示包含：/触顶否/高幅（偏幅）/管宽（哼JC）/陡（均线拉开距离）/叠（连续波幅）/连阳数
 Public Const 位谕of日层土型 = 位谕始of族日层 + 12        '日层土型：四土（沃/禁/念/肋），复用仓日类四土部分（20261024 新增）
@@ -5534,10 +5534,10 @@ Function IQQQ跨码展擎_按列神谕区域( _
         .Columns(位谕of周层等型).Interior.TintAndShade = -0.2
         .Columns(位谕of周层波型).Interior.TintAndShade = -0.3
         .Columns(位谕of周层护型).Interior.TintAndShade = -0.1
-        .Columns(位谕of周层柱型).Interior.TintAndShade = -0.2
+        .Columns(位谕of周层柱型).Interior.TintAndShade = -0.6
         .Columns(位谕of周层柱排).Interior.TintAndShade = -0.4
         .Columns(位谕of周层盈丘幅).Interior.TintAndShade = -0.5
-        .Columns(位谕of周层盈顶幅).Interior.TintAndShade = -0.6
+        .Columns(位谕of周层盈顶幅).Interior.TintAndShade = -0.7
         .Columns(位谕of周层盈提示).Interior.TintAndShade = 0
         .Columns(位谕of周层漏提示).Interior.TintAndShade = -0.4
     End With
@@ -5868,18 +5868,18 @@ Function IQQQ跨码展擎_按列神谕区域( _
 '        End With
     End With
     With WS.Columns(基列)
-        .Columns(位谕of仓日类).Interior.TintAndShade = -0.3
-        .Columns(位谕of仓日期).Interior.TintAndShade = -0.25
+        .Columns(位谕of仓日类).Interior.TintAndShade = -0.4
+        .Columns(位谕of仓日期).Interior.TintAndShade = -0.35
         .Columns(位谕of日层联动).Interior.TintAndShade = 0.1
-        .Columns(位谕of日层阈型).Interior.TintAndShade = 0
+        .Columns(位谕of日层阈型).Interior.TintAndShade = -0.2
         .Columns(位谕of日层波型).Interior.TintAndShade = -0.2
         .Columns(位谕of日层等型).Interior.TintAndShade = -0.4
-        .Columns(位谕of日层柱型).Interior.TintAndShade = -0.5
+        .Columns(位谕of日层柱型).Interior.TintAndShade = -0.6
         .Columns(位谕of日层机警).Interior.TintAndShade = -0.5
         .Columns(位谕of日层界).Interior.TintAndShade = -0.6
         .Columns(位谕of日层护型).Interior.TintAndShade = -0.1
         .Columns(位谕of日层土型).Interior.TintAndShade = 0.2
-        .Columns(位谕of日层Q链).Interior.TintAndShade = 0
+        .Columns(位谕of日层Q链).Interior.TintAndShade = 0.1
         .Columns(位谕of日层盈提示).Interior.TintAndShade = -0.2
         .Columns(位谕of日层柱排).Interior.TintAndShade = -0.5
     End With

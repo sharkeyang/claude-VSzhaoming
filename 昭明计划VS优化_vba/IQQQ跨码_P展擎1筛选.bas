@@ -129,7 +129,7 @@ Function IQQQ展擎筛程至A1册按全数据( _
     Dim 典策日等6 As New Dictionary
     Dim 典策日等7 As New Dictionary
     '策日：漏提示筛选（周层漏提示=金银唏嘘屎尿+周层阈型首字符+Q链①/②/③/④）
-    '  第2位=周层阈型首字符：P单独；H/Q合起来按Q链①/②/③/④分
+    '  第2位=周层阈型首字符：P单独；H按Q链①/②/③/④分（Q链只在H/P输出，Q/X/Z无）
     Dim 典策日漏_P As New Dictionary    '第2位=P（试仓）
     Dim 典策日漏_A① As New Dictionary  '含①（升连链）
     Dim 典策日漏_A② As New Dictionary  '含②（升连+单阴）
@@ -513,7 +513,7 @@ Else
                 If 是否适合日策略 = False Then
                 ElseIf 谕组(X, 位谕of周层漏提示) <> "" Then
                     '周层漏提示=金银唏嘘屎尿+周层阈型首字符+Q链①/②/③/④
-                    '第2位=周层阈型首字符：P单独；H/Q合起来按Q链①/②/③/④分
+                    '第2位=周层阈型首字符：P单独；H按Q链①/②/③/④分（Q链只在H/P输出，Q/X/Z无）
                     If Mid$(谕组(X, 位谕of周层漏提示), 2, 1) = "P" Then
                         典策日漏_P.Add Item:=X, Key:=CIDL
                     ElseIf InStr(谕组(X, 位谕of周层漏提示), "①") > 0 Then
@@ -4042,7 +4042,7 @@ Function IQQQ展擎出程至页( _
     '排序：基本排序
     '------------------------------------------------------------------------------------
     With 区域数据
-            .Sort key1:=.Cells(1, 位谕of周层阈型), order1:=xlAscending, _
+            .Sort key1:=.Cells(1, 位谕of周层全局), order1:=xlAscending, _
                   key2:=.Cells(1, 位谕of周层波型), order2:=xlAscending, _
                   key3:=.Cells(1, 位谕of日层护型), order3:=xlAscending, _
                   Header:=xlNo
